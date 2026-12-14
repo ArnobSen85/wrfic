@@ -1,0 +1,58 @@
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+from wrfic.cli import main
+
+from helpers import grib_file
+
+
+def run(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = main(list(argv))
+    return code, out.getvalue(), err.getvalue()
+
+
+class TestCli(unittest.TestCase):
+    def test_urls_only(self):
+        code, out, _ = run("get", "--init", "2024090712", "--hours", "6", "--urls-only")
+        self.assertEqual(code, 0)
+        lines = out.split()
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[0], "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20240907/12/atmos/"
+                                   "gfs.t12z.pgrb2.0p25.f000")
+
+    def test_old_date_goes_to_gdex(self):
+        code, out, _ = run("get", "--init", "2019-06-01_00:00:00", "--hours", "0", "--urls-only")
+        self.assertEqual(code, 0)
+        self.assertIn("osdf-director.osg-htc.org/ncar/gdex/d084001/2019/20190601/gfs.0p25.2019060100.f000.grib2",
+                      out)
+
+    def test_forced_source_outside_coverage(self):
+        code, _, err = run("get", "--init", "2019060100", "--hours", "6", "--source", "aws", "--urls-only")
+        self.assertEqual(code, 2)
+        self.assertIn("AWS does not have", err)
+
+    def test_user_errors_are_short(self):
+        code, _, err = run("get", "--init", "2024090703", "--hours", "6")
+        self.assertEqual(code, 2)
+        self.assertIn("00, 06, 12 or 18", err)
+
+    def test_verify_offline(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = grib_file(3)
+            for h in (0, 3, 9):  # f006 missing
+                Path(d, f"gfs.0p25.2024090712.f{h:03d}.grib2").write_bytes(good)
+            Path(d, "gfs.0p25.2024090712.f012.grib2").write_bytes(good[:-50])  # cut off
+            code, out, _ = run("verify", d, "--offline")
+            self.assertEqual(code, 1)
+            self.assertIn("BAD  gfs.0p25.2024090712.f012.grib2", out)
+            self.assertIn("Missing in run 2024090712: f006", out)
+            self.assertIn("3/4 files complete", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
