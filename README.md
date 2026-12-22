@@ -1,7 +1,7 @@
 # wrfic
 
 [![tests](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml/badge.svg)](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Download **GFS 0.25°** initial and boundary condition data for **WRF** with one command in the Ubuntu terminal.
@@ -21,7 +21,7 @@ continues interrupted downloads, checks every file is complete, and tells you wh
 
 ## Install
 
-Needs Ubuntu 22.04 or newer (Python 3.9+). Nothing else.
+Needs Ubuntu 22.04 or newer (Python 3.10+). Nothing else.
 
 ```bash
 sudo apt update && sudo apt install pipx git    # once

@@ -7,7 +7,7 @@ name = "wrfic"
 dynamic = ["version"]
 description = "Download GFS 0.25 degree initial and boundary condition data for WRF from the terminal"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "ArnobSen85" }]
