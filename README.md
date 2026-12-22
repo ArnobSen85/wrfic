@@ -1,5 +1,9 @@
 # wrfic
 
+[![tests](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml/badge.svg)](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 Download **GFS 0.25°** initial and boundary condition data for **WRF** with one command in the Ubuntu terminal.
 
 ```bash
@@ -12,17 +16,20 @@ continues interrupted downloads, checks every file is complete, and tells you wh
 > **Status:** release candidate `1.0.0rc1`, being tested. Please report problems in
 > [Issues](https://github.com/ArnobSen85/wrfic/issues).
 
+📖 **[Installation guide](docs/INSTALL.md)** (step by step, for first-time terminal users) ·
+**[User guide](docs/USER_GUIDE.md)** (everything wrfic can do)
+
 ## Install
 
-Needs Python 3.9 or newer (Ubuntu 22.04 and later already have it). Nothing else.
+Needs Ubuntu 22.04 or newer (Python 3.9+). Nothing else.
 
 ```bash
-sudo apt install pipx        # once
-pipx ensurepath              # once, then open a new terminal
+sudo apt update && sudo apt install pipx git    # once
+pipx ensurepath                                 # once, then open a new terminal
 pipx install git+https://github.com/ArnobSen85/wrfic
 ```
 
-Check it works: `wrfic --version`
+Check it works: `wrfic --version`. Update later with `pipx reinstall wrfic`.
 
 ## Use
 
