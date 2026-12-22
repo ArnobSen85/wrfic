@@ -28,8 +28,9 @@ def run(args) -> int:
         return 0
 
     out = Path(args.out or f"gfs_{compact(init)}").expanduser()
-    print(f"GFS 0.25° run {namelist(init)} UTC: f000 to f{hours[-1]:03d} every {args.step} h "
-          f"= {len(jobs)} files")
+    span = ("f000 only (1 file)" if len(jobs) == 1
+            else f"f000 to f{hours[-1]:03d} every {args.step} h = {len(jobs)} files")
+    print(f"GFS 0.25° run {namelist(init)} UTC: {span}")
     print("Archives to try, in order: " + ", ".join(SOURCES[n].label for n in order))
 
     if args.dry_run:

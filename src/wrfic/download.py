@@ -11,6 +11,7 @@ import http.client
 import os
 import queue
 import re
+import shutil
 import sys
 import threading
 import time
@@ -125,10 +126,36 @@ class Console:
         self._shown = False
         self._quit = threading.Event()
         self._thread = None
+        self.active = {}  # file key -> [bytes on disk, full size or -1], for files downloading now
 
-    def add_bytes(self, n: int):
+    def begin(self, key: str, have: int, total: int):
+        with self._lock:
+            self.active[key] = [have, total]
+
+    def end(self, key: str):
+        with self._lock:
+            self.active.pop(key, None)
+
+    def add_bytes(self, n: int, key: str = ""):
         with self._lock:
             self.received += n
+            if key in self.active:
+                self.active[key][0] += n
+
+    def _active_text(self) -> str:
+        parts = []
+        width = 20 if len(self.active) == 1 else 10  # one file: a longer bar (5% per block)
+        for key in sorted(self.active):
+            have, total = self.active[key]
+            m = re.search(r"\.(f\d{3})\.", key)
+            label = m.group(1) if m else key
+            if total > 0:
+                pct = min(100 * have // total, 100)
+                filled = pct * width // 100
+                parts.append(f"{label} {pct:3d}% [{'█' * filled}{'░' * (width - filled)}]")
+            else:
+                parts.append(f"{label} {human(have)}")
+        return "  ".join(parts)
 
     def file_finished(self):
         with self._lock:
@@ -144,8 +171,12 @@ class Console:
     def _status(self):
         with self._lock:
             secs = max(time.monotonic() - self.t0, 0.001)
-            line = (f"  {self.done}/{self.total} files done | {human(self.received)} received | "
+            active = self._active_text()
+            line = (f"  {self.done}/{self.total} files done | {active + ' | ' if active else ''}"
                     f"{human(self.received / secs)}/s")
+            width = shutil.get_terminal_size((100, 20)).columns
+            if len(line) >= width:  # a wrapped line can't be redrawn in place, so shorten it
+                line = line[: max(width - 2, 10)] + "…"
             sys.stdout.write("\r\033[K" + line)
             sys.stdout.flush()
             self._shown = True
@@ -230,15 +261,20 @@ def _fetch(url: str, part: Path, ctx: Context, _again: bool = False) -> int:
             mode = "ab"
         else:
             mode = "wb"  # server sent the whole file: start from zero
-        with open(part, mode) as f:
-            while True:
-                if ctx.stop.is_set():
-                    raise Stopped()
-                chunk = resp.read(CHUNK)
-                if not chunk:
-                    break
-                f.write(chunk)
-                ctx.console.add_bytes(len(chunk))
+        key = part.name
+        ctx.console.begin(key, have if mode == "ab" else 0, total)
+        try:
+            with open(part, mode) as f:
+                while True:
+                    if ctx.stop.is_set():
+                        raise Stopped()
+                    chunk = resp.read(CHUNK)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    ctx.console.add_bytes(len(chunk), key)
+        finally:
+            ctx.console.end(key)
     return total
 
 
