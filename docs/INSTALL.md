@@ -23,11 +23,11 @@ python3 --version
 You should see `Python 3.10` or a higher number (for example `Python 3.12.3`).
 If you see `Python 3.9` or lower, your Ubuntu is too old for wrfic. Upgrade Ubuntu first.
 
-## Step 3: Install the two helper programs
+## Step 3: Install the helper program
 
 ```bash
 sudo apt update
-sudo apt install pipx git
+sudo apt install pipx
 ```
 
 - It asks for **your computer password**. When you type it, **nothing appears on the screen**, not even dots.
@@ -45,7 +45,7 @@ Now **close the terminal window and open a new one** (Ctrl + Alt + T). This step
 ## Step 5: Install wrfic
 
 ```bash
-pipx install git+https://github.com/ArnobSen85/wrfic
+pipx install wrfic
 ```
 
 Wait until you see `done! ✨ 🌟 ✨`.
@@ -63,7 +63,7 @@ If you see something like `wrfic 1.0.0`, you are done. See the [User guide](USER
 ## Updating to a newer version
 
 ```bash
-pipx reinstall wrfic
+pipx upgrade wrfic
 ```
 
 ## Removing wrfic
@@ -83,6 +83,5 @@ Your downloaded data is not touched.
 | `wrfic: command not found` | Run `pipx ensurepath`, then **close and reopen** the terminal. |
 | `pipx: command not found` | Step 3 did not finish. Run it again. |
 | `Unable to locate package pipx` | Run `sudo apt update` first, then step 3 again. Ubuntu 20.04 and older do not have pipx: upgrade Ubuntu. |
-| `Cannot find command 'git'` | Run `sudo apt install git`, then step 5 again. |
 | `requires a different Python` | Your Python is older than 3.10 (see step 2). |
 | Anything else | Copy the whole message and open an issue at https://github.com/ArnobSen85/wrfic/issues |

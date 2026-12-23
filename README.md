@@ -1,5 +1,6 @@
 # wrfic
 
+[![PyPI](https://img.shields.io/pypi/v/wrfic.svg)](https://pypi.org/project/wrfic/)
 [![tests](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml/badge.svg)](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -24,12 +25,12 @@ continues interrupted downloads, checks every file is complete, and tells you wh
 Needs Ubuntu 22.04 or newer (Python 3.10+). Nothing else.
 
 ```bash
-sudo apt update && sudo apt install pipx git    # once
-pipx ensurepath                                 # once, then open a new terminal
-pipx install git+https://github.com/ArnobSen85/wrfic
+sudo apt update && sudo apt install pipx    # once
+pipx ensurepath                            # once, then open a new terminal
+pipx install wrfic
 ```
 
-Check it works: `wrfic --version`. Update later with `pipx reinstall wrfic`.
+Check it works: `wrfic --version`. Update later with `pipx upgrade wrfic`.
 
 ## Use
 
