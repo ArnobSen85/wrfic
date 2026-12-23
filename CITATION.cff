@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use wrfic in your work, please cite it as below."
+title: "wrfic: download GFS initial and boundary condition data for WRF"
+type: software
+authors:
+  - family-names: Sen
+    given-names: Arnob Kumar
+    affiliation: University of Dhaka
+    orcid: "https://orcid.org/0009-0001-2333-0104"
+version: 1.0.0
+date-released: 2026-12-24
+license: MIT
+repository-code: "https://github.com/ArnobSen85/wrfic"
+url: "https://github.com/ArnobSen85/wrfic"
+abstract: >-
+  wrfic is a command-line tool for Ubuntu that downloads GFS 0.25 degree
+  forecast files for use as initial and boundary conditions in the WRF model.
+  It chooses the archive by date (NOAA on AWS, NCAR GDEX, NOAA NOMADS),
+  continues interrupted downloads, and checks that every file is complete.
+keywords:
+  - WRF
+  - WPS
+  - GFS
+  - GRIB2
+  - numerical weather prediction
+  - meteorology

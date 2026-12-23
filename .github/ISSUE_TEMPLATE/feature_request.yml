@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea to make wrfic more useful
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task, e.g. "I run WRF every day from the 00 UTC GFS and want to..."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How could wrfic help? An example command is welcome.
+    validations:
+      required: false
