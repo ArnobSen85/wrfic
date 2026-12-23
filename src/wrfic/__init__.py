@@ -1,6 +1,6 @@
 """wrfic: download GFS 0.25 degree data for WRF initial and boundary conditions."""
 
-__version__ = "1.0.0rc1"
+__version__ = "1.0.0"
 
 
 class UserError(Exception):

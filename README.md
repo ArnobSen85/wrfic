@@ -13,7 +13,7 @@ wrfic get --init 2024090712 --hours 66
 No Jupyter, no conda environment, no clicking through websites. `wrfic` picks the right archive for your date,
 continues interrupted downloads, checks every file is complete, and tells you what to put in `namelist.wps`.
 
-> **Status:** release candidate `1.0.0rc1`, being tested. Please report problems in
+> **Version 1.0.0.** See what changed in the [changelog](CHANGELOG.md). Please report problems in
 > [Issues](https://github.com/ArnobSen85/wrfic/issues).
 
 📖 **[Installation guide](docs/INSTALL.md)** (step by step, for first-time terminal users) ·

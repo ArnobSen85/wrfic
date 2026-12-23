@@ -1,0 +1,17 @@
+# Changelog
+
+What changed in each released version of wrfic. Only changes a user would notice are listed.
+
+## 1.0.0 (2026-12-24)
+
+First release.
+
+- `wrfic get` downloads GFS 0.25° files for one run, from f000 up to f240, every 3 or 6 hours
+- Times as `2024090712` or copied from `namelist.wps` (`2024-09-07_12:00:00`), with `--hours` or `--end`
+- Picks the archive by date (NOAA on AWS, NCAR GDEX, NOAA NOMADS), falling back to the next if a file is missing
+- A file counts as complete only when its size matches the server's byte for byte and its GRIB structure is whole
+- Continues interrupted downloads instead of starting over, and skips files that are already complete
+- Several files at once (`--workers`), with a progress bar for each file
+- `--dry-run` shows the files and total size; `--urls-only` prints the download links
+- Prints the WPS next steps and `namelist.wps` lines when the download finishes
+- `wrfic verify` checks files already on disk, including ones from other scripts, and finds missing forecast hours

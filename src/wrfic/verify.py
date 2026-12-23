@@ -23,7 +23,7 @@ def run(args) -> int:
     record = Record(folder)
     now = datetime.now(timezone.utc)
     where = "on this computer only" if args.offline else "and comparing sizes with the server"
-    print(f"Checking {len(files)} files in {folder.resolve()} {where}...\n")
+    print(f"Checking {len(files)} file{'' if len(files) == 1 else 's'} in {folder.resolve()} {where}...\n")
 
     def check(path: Path):
         size = path.stat().st_size
@@ -82,11 +82,11 @@ def run(args) -> int:
             if missing:
                 gaps[run_id] = missing
 
-    print(f"\n{len(files) - bad}/{len(files)} files complete.")
+    print(f"\n{len(files) - bad}/{len(files)} file{'' if len(files) == 1 else 's'} complete.")
     for run_id, missing in gaps.items():
         print(f"Missing in run {run_id}: " + ", ".join(f"f{h:03d}" for h in missing))
     if parts:
-        print(f"{len(parts)} unfinished download(s) (.part). Run the same `wrfic get` command again to finish them.")
+        print(f"{len(parts)} unfinished download{'' if len(parts) == 1 else 's'} (.part). Run the same `wrfic get` command again to finish them.")
     if bad:
         print("Delete the BAD files, or run the same `wrfic get` command again: it redoes them.")
     return 0 if not (bad or gaps or parts) else 1

@@ -56,7 +56,7 @@ Wait until you see `done! ✨ 🌟 ✨`.
 wrfic --version
 ```
 
-If you see something like `wrfic 1.0.0rc1`, you are done. See the [User guide](USER_GUIDE.md) to start downloading.
+If you see something like `wrfic 1.0.0`, you are done. See the [User guide](USER_GUIDE.md) to start downloading.
 
 ---
 

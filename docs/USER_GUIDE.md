@@ -1,6 +1,6 @@
 # wrfic user guide
 
-Version 1.0.0rc1. Not installed yet? See the [installation guide](INSTALL.md).
+Version 1.0.0. Not installed yet? See the [installation guide](INSTALL.md).
 
 wrfic downloads **GFS 0.25°** forecast files to use as initial and boundary conditions for **WRF**.
 You give it the GFS start time and how long your simulation is; it does the rest.

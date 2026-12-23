@@ -320,8 +320,10 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
             return res
         if part.exists():
             part.unlink()
+        kept = final.stat().st_size
         os.replace(final, part)  # incomplete or damaged: continue or redo it as a .part
-        ctx.console.say(f"  redo  {job.name}  the existing file is incomplete or damaged")
+        ctx.console.say(f"  redo  {job.name}  the existing file is incomplete or damaged; "
+                        f"continuing from {human(kept)}")
 
     notes = []
     for source, url in job.cands:
