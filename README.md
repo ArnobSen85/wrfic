@@ -3,6 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/wrfic.svg)](https://pypi.org/project/wrfic/)
 [![tests](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml/badge.svg)](https://github.com/ArnobSen85/wrfic/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25608824.svg)](https://doi.org/10.5281/zenodo.25608824)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Download **GFS 0.25°** initial and boundary condition data for **WRF** with one command in the Ubuntu terminal.
@@ -104,6 +105,11 @@ interval_seconds = 10800
 - 1.1: `--namelist namelist.wps` to read the dates from your namelist
 - 1.2: GDAS/FNL analyses
 - 1.3: `wrfic subset`: download only the fields WRF needs
+
+## Citing wrfic
+
+If wrfic helps your research, please cite it. Use the **Cite this repository** button on GitHub,
+or the DOI [10.5281/zenodo.25608824](https://doi.org/10.5281/zenodo.25608824), which always points to the latest version.
 
 ## Data credit
 
