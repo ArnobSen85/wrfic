@@ -2,6 +2,11 @@
 
 What changed in each released version of wrfic. Only changes a user would notice are listed.
 
+## 1.0.1 (2026-12-24)
+
+- Install with `pipx install wrfic` from PyPI; `git` is no longer needed
+- Archived on Zenodo, so wrfic can be cited with a DOI
+
 ## 1.0.0 (2026-12-24)
 
 First release.
