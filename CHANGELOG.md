@@ -2,6 +2,11 @@
 
 What changed in each released version of wrfic. Only changes a user would notice are listed.
 
+## Unreleased (planned for 1.1.0)
+
+- Added: Tab completion for bash, turned on with `wrfic completion --install`
+- Added: a `.deb` file with each release, for `sudo apt install ./wrfic_..._all.deb` (Tab completion included)
+
 ## 1.0.1 (2026-12-24)
 
 - Install with `pipx install wrfic` from PyPI; `git` is no longer needed

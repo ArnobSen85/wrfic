@@ -1,0 +1,51 @@
+import io
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+from wrfic.cli import main
+from wrfic.completion import BASH_SCRIPT
+
+
+def run(*argv):
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = main(list(argv))
+    return code, out.getvalue()
+
+
+class TestCompletion(unittest.TestCase):
+    def test_prints_script(self):
+        code, out = run("completion")
+        self.assertEqual(code, 0)
+        self.assertIn("complete -F _wrfic wrfic", out)
+
+    def test_install_and_uninstall(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_DATA_HOME": d}):
+            target = Path(d, "bash-completion", "completions", "wrfic")
+            code, out = run("completion", "--install")
+            self.assertEqual(code, 0)
+            self.assertEqual(target.read_text(), BASH_SCRIPT)
+            code, out = run("completion", "--uninstall")
+            self.assertFalse(target.exists())
+
+    @unittest.skipUnless(shutil.which("bash"), "bash not available")
+    def test_tab_in_bash(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d, "c.bash")
+            script.write_text(BASH_SCRIPT + """
+COMP_WORDS=(wrfic get --source ""); COMP_CWORD=3; _wrfic; echo "${COMPREPLY[*]}"
+COMP_WORDS=(wrfic get --init ""); COMP_CWORD=3; _wrfic; echo "${#COMPREPLY[@]}"
+""")
+            out = subprocess.run(["bash", str(script)], capture_output=True, text=True, check=True).stdout.split("\n")
+            self.assertEqual(out[0], "auto aws gdex nomads")
+            self.assertEqual(out[1], "8")  # the 8 latest GFS runs
+
+
+if __name__ == "__main__":
+    unittest.main()

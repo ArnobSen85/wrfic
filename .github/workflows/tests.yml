@@ -24,3 +24,23 @@ jobs:
         run: wrfic --version
       - name: Run the tests
         run: python -m unittest discover -s tests -v
+
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the .deb
+        run: sh packaging/build_deb.sh
+      - name: Install it the way users will
+        run: sudo apt-get install -y ./dist/wrfic_*_all.deb
+      - name: Check the installed command and Tab completion
+        run: |
+          cd /tmp
+          wrfic --version
+          wrfic get --init 2024090712 --hours 3 --urls-only
+          test -f /usr/share/bash-completion/completions/wrfic
+      - name: Check it removes cleanly
+        run: |
+          sudo apt-get remove -y wrfic
+          test ! -e /usr/bin/wrfic
+          test ! -e /usr/lib/python3/dist-packages/wrfic

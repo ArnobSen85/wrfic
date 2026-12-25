@@ -11,6 +11,7 @@ wrfic has two commands:
 |---|---|
 | `wrfic get` | Downloads the GFS files for one run |
 | `wrfic verify` | Checks GFS files you already have |
+| `wrfic completion` | Turns on Tab completion (from version 1.1) |
 
 Help is always available with `wrfic --help`, `wrfic get --help` and `wrfic verify --help`.
 
@@ -237,7 +238,30 @@ Run `wrfic get` normally whenever you can.
 
 ---
 
-## 7. Limits of this version
+## 7. Tab completion (from version 1.1)
+
+Turn it on once:
+
+```bash
+wrfic completion --install
+```
+
+Then open a new terminal. Now press **Tab** to complete commands, options and values:
+
+```
+wrfic g<Tab>                  →  wrfic get
+wrfic get --so<Tab>           →  wrfic get --source
+wrfic get --source <Tab><Tab> →  auto  aws  gdex  nomads
+wrfic get --init <Tab><Tab>   →  the 8 most recent GFS runs, e.g. 2026122412  2026122406 ...
+wrfic verify <Tab><Tab>       →  your folders
+```
+
+If you installed wrfic from the `.deb` file, Tab completion is already on; there is nothing to do.
+To turn it off: `wrfic completion --uninstall`.
+
+---
+
+## 8. Limits of this version
 
 - GFS 0.25° only. FNL and other datasets are planned.
 - Forecast hours up to 240, every 3 or 6 hours.
@@ -245,7 +269,7 @@ Run `wrfic get` normally whenever you can.
 - Downloads the full global files with all variables (about 0.5 GB each). Downloading only your region or the
   fields WRF needs is planned.
 
-## 8. Exit codes (for scripts)
+## 9. Exit codes (for scripts)
 
 | Code | Meaning |
 |---|---|

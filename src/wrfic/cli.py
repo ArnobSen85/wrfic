@@ -13,6 +13,7 @@ examples:
   wrfic get --init "2024-09-07_12:00:00" --end "2024-09-10_06:00:00"
   wrfic get --init 2024090712 --hours 66 --dry-run
   wrfic verify ./gfs_2024090712
+  wrfic completion --install          # Tab completion, once
 """
 
 
@@ -50,6 +51,14 @@ def build_parser() -> argparse.ArgumentParser:
                     "and its size compared with the server's.")
     v.add_argument("folder", help="folder with the GFS files")
     v.add_argument("--offline", action="store_true", help="don't contact the servers; only check the files")
+
+    c = sub.add_parser(
+        "completion", help="turn on Tab completion in the terminal",
+        description="Tab completion for bash. Run `wrfic completion --install` once, then open a new terminal.")
+    c.add_argument("shell", nargs="?", choices=("bash",), default="bash", help="only bash for now")
+    act = c.add_mutually_exclusive_group()
+    act.add_argument("--install", action="store_true", help="turn Tab completion on for your user")
+    act.add_argument("--uninstall", action="store_true", help="turn it off again")
     return p
 
 
@@ -63,6 +72,9 @@ def main(argv=None) -> int:
         if args.command == "get":
             from . import get
             return get.run(args)
+        if args.command == "completion":
+            from . import completion
+            return completion.run(args)
         from . import verify
         return verify.run(args)
     except UserError as e:

@@ -102,7 +102,8 @@ interval_seconds = 10800
 
 ## Planned
 
-- 1.1: `--namelist namelist.wps` to read the dates from your namelist
+- 1.1: Tab completion (`wrfic completion --install`), a `.deb` file with each release, and
+  `--namelist namelist.wps` to read the dates from your namelist
 - 1.2: GDAS/FNL analyses
 - 1.3: `wrfic subset`: download only the fields WRF needs
 
