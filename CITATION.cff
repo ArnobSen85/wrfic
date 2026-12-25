@@ -7,9 +7,9 @@ authors:
     given-names: Arnob Kumar
     affiliation: University of Dhaka
     orcid: "https://orcid.org/0009-0001-2333-0104"
-version: 1.0.1
+version: 1.1.0
 doi: 10.5281/zenodo.25608824
-date-released: 2026-12-24
+date-released: 2026-12-26
 license: MIT
 repository-code: "https://github.com/ArnobSen85/wrfic"
 url: "https://github.com/ArnobSen85/wrfic"

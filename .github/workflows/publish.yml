@@ -56,4 +56,8 @@ jobs:
       - name: Attach it to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/wrfic_*_all.deb --repo "${{ github.repository }}"
+        run: |
+          # the versioned file, plus a copy with a fixed name so one link always gets the newest:
+          # https://github.com/ArnobSen85/wrfic/releases/latest/download/wrfic.deb
+          cp dist/wrfic_*_all.deb dist/wrfic.deb
+          gh release upload "${{ github.event.release.tag_name }}" dist/wrfic_*_all.deb dist/wrfic.deb --repo "${{ github.repository }}"

@@ -2,10 +2,11 @@
 
 What changed in each released version of wrfic. Only changes a user would notice are listed.
 
-## Unreleased (planned for 1.1.0)
+## 1.1.0 (2026-12-26)
 
 - Added: Tab completion for bash, turned on with `wrfic completion --install`
-- Added: a `.deb` file with each release, for `sudo apt install ./wrfic_..._all.deb` (Tab completion included)
+- Added: install with apt from a `.deb` file (Tab completion included):
+  `wget https://github.com/ArnobSen85/wrfic/releases/latest/download/wrfic.deb && sudo apt install ./wrfic.deb`
 
 ## 1.0.1 (2026-12-24)
 

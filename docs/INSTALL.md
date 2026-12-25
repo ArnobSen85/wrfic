@@ -56,9 +56,9 @@ Wait until you see `done! ✨ 🌟 ✨`.
 wrfic --version
 ```
 
-If you see something like `wrfic 1.0.1`, you are done. See the [User guide](USER_GUIDE.md) to start downloading.
+If you see something like `wrfic 1.1.0`, you are done. See the [User guide](USER_GUIDE.md) to start downloading.
 
-## Step 7 (optional): Turn on Tab completion (from version 1.1)
+## Step 7 (optional): Turn on Tab completion
 
 ```bash
 wrfic completion --install
@@ -68,18 +68,20 @@ Open a new terminal. Now pressing **Tab** completes wrfic's commands and options
 
 ---
 
-## Another way: install with apt, from a .deb file (from version 1.1)
+## Another way: install with apt
 
-If you prefer `apt`, download the `.deb` file from the
-[latest release](https://github.com/ArnobSen85/wrfic/releases/latest) (under **Assets**), then:
+If you prefer `apt`, two commands download the newest `.deb` and install it:
 
 ```bash
-cd ~/Downloads
-sudo apt install ./wrfic_*_all.deb
+wget https://github.com/ArnobSen85/wrfic/releases/latest/download/wrfic.deb
+sudo apt install ./wrfic.deb
 ```
 
+You can also download it by hand from the [latest release](https://github.com/ArnobSen85/wrfic/releases/latest),
+under **Assets**.
+
 Tab completion is included. To remove it: `sudo apt remove wrfic`.
-Updates are not automatic: install the newer `.deb` from the next release the same way.
+Updates are not automatic: run the same two commands again when a new version comes out.
 
 Use **one** way, pipx or the `.deb`, not both. If you have both, the pipx one is used.
 

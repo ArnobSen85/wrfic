@@ -1,6 +1,6 @@
 # wrfic user guide
 
-Version 1.0.0. Not installed yet? See the [installation guide](INSTALL.md).
+Version 1.1.0. Not installed yet? See the [installation guide](INSTALL.md).
 
 wrfic downloads **GFS 0.25°** forecast files to use as initial and boundary conditions for **WRF**.
 You give it the GFS start time and how long your simulation is; it does the rest.
@@ -11,7 +11,7 @@ wrfic has two commands:
 |---|---|
 | `wrfic get` | Downloads the GFS files for one run |
 | `wrfic verify` | Checks GFS files you already have |
-| `wrfic completion` | Turns on Tab completion (from version 1.1) |
+| `wrfic completion` | Turns on Tab completion |
 
 Help is always available with `wrfic --help`, `wrfic get --help` and `wrfic verify --help`.
 
@@ -238,7 +238,7 @@ Run `wrfic get` normally whenever you can.
 
 ---
 
-## 7. Tab completion (from version 1.1)
+## 7. Tab completion
 
 Turn it on once:
 
