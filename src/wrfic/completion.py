@@ -21,6 +21,24 @@ _wrfic_recent_runs() {
     done
 }
 
+_wrfic_unused() {
+    # print the options in $1 that are not already typed on the command line,
+    # treating --hours/--end and --dry-run/--urls-only as pairs where only one can be used
+    local opts="$1" used="" w o out=""
+    for w in "${COMP_WORDS[@]:1:COMP_CWORD-1}"; do
+        case "$w" in
+            --hours | --end)        used+=" --hours --end" ;;
+            --dry-run | --urls-only) used+=" --dry-run --urls-only" ;;
+            --install | --uninstall) used+=" --install --uninstall" ;;
+            --*)                    used+=" $w" ;;
+        esac
+    done
+    for o in $opts; do
+        [[ " $used " == *" $o "* ]] || out+="$o "
+    done
+    echo "$out"
+}
+
 _wrfic() {
     local cur prev cmd i
     COMPREPLY=()
@@ -47,18 +65,18 @@ _wrfic() {
                 --out)     compopt -o filenames 2>/dev/null; COMPREPLY=($(compgen -d -- "$cur")); return ;;
                 --hours | --end) return ;;
             esac
-            COMPREPLY=($(compgen -W "--init --hours --end --step --out --source --workers --dry-run --urls-only --help" -- "$cur"))
+            COMPREPLY=($(compgen -W "$(_wrfic_unused "--init --hours --end --step --out --source --workers --dry-run --urls-only --help")" -- "$cur"))
             ;;
         verify)
             if [[ "$cur" == -* ]]; then
-                COMPREPLY=($(compgen -W "--offline --help" -- "$cur"))
+                COMPREPLY=($(compgen -W "$(_wrfic_unused "--offline --help")" -- "$cur"))
             else
                 compopt -o filenames 2>/dev/null
                 COMPREPLY=($(compgen -d -- "$cur"))
             fi
             ;;
         completion)
-            COMPREPLY=($(compgen -W "bash --install --uninstall --help" -- "$cur"))
+            COMPREPLY=($(compgen -W "$(_wrfic_unused "bash --install --uninstall --help")" -- "$cur"))
             ;;
     esac
 }

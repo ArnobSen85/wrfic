@@ -41,10 +41,12 @@ class TestCompletion(unittest.TestCase):
             script.write_text(BASH_SCRIPT + """
 COMP_WORDS=(wrfic get --source ""); COMP_CWORD=3; _wrfic; echo "${COMPREPLY[*]}"
 COMP_WORDS=(wrfic get --init ""); COMP_CWORD=3; _wrfic; echo "${#COMPREPLY[@]}"
+COMP_WORDS=(wrfic get --init 2026122512 --hours 48 --); COMP_CWORD=6; _wrfic; echo "${COMPREPLY[*]}"
 """)
             out = subprocess.run(["bash", str(script)], capture_output=True, text=True, check=True).stdout.split("\n")
             self.assertEqual(out[0], "auto aws gdex nomads")
             self.assertEqual(out[1], "8")  # the 8 latest GFS runs
+            self.assertEqual(out[2], "--step --out --source --workers --dry-run --urls-only --help")  # used ones hidden
 
 
 if __name__ == "__main__":

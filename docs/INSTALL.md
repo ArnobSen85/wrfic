@@ -56,7 +56,7 @@ Wait until you see `done! ✨ 🌟 ✨`.
 wrfic --version
 ```
 
-If you see something like `wrfic 1.1.0`, you are done. See the [User guide](USER_GUIDE.md) to start downloading.
+If you see something like `wrfic 1.1.1`, you are done. See the [User guide](USER_GUIDE.md) to start downloading.
 
 ## Step 7 (optional): Turn on Tab completion
 
@@ -108,6 +108,7 @@ Your downloaded data is not touched.
 | What you see | What to do |
 |---|---|
 | `wrfic: command not found` | Run `pipx ensurepath`, then **close and reopen** the terminal. |
+| Right after installing or removing, `wrfic` is not found or runs an old copy | That terminal still remembers the old place. Open a new terminal, or run `hash -r`. |
 | `pipx: command not found` | Step 3 did not finish. Run it again. |
 | `Unable to locate package pipx` | Run `sudo apt update` first, then step 3 again. Ubuntu 20.04 and older do not have pipx: upgrade Ubuntu. |
 | `requires a different Python` | Your Python is older than 3.10 (see step 2). |

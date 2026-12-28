@@ -29,10 +29,10 @@ def build_parser() -> argparse.ArgumentParser:
         "get", help="download the GFS files for one run",
         description="Download GFS 0.25° files f000 to the end time for one GFS run.",
         epilog=EXAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
-    g.add_argument("--init", required=True, metavar="TIME",
-                   help="GFS start time: 2024090712 or 2024-09-07_12:00:00 (hour 00, 06, 12 or 18 UTC)")
-    span = g.add_mutually_exclusive_group(required=True)
-    span.add_argument("--hours", type=int, metavar="N", help="how many hours after --init to download (up to 240)")
+    g.add_argument("--init", metavar="TIME",
+                   help="required. GFS start time: 2024090712 or 2024-09-07_12:00:00 (hour 00, 06, 12 or 18 UTC)")
+    span = g.add_mutually_exclusive_group()
+    span.add_argument("--hours", type=int, metavar="N", help="how many hours after --init to download, up to 240 (this or --end is required)")
     span.add_argument("--end", metavar="TIME", help="last time to download, same formats as --init")
     g.add_argument("--step", type=int, choices=(3, 6), default=3, help="hours between files (default: 3)")
     g.add_argument("--out", metavar="DIR", help="folder to save into (default: ./gfs_YYYYMMDDHH)")
@@ -62,6 +62,27 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _latest_run() -> str:
+    """The newest GFS run that has had about 4 hours to appear, e.g. 2026122706: for examples in messages."""
+    from datetime import datetime, timedelta, timezone
+    t = datetime.now(timezone.utc) - timedelta(hours=4)
+    return t.replace(hour=t.hour - t.hour % 6, minute=0, second=0, microsecond=0).strftime("%Y%m%d%H")
+
+
+def _check_get_args(args):
+    """Clear messages for the two things `wrfic get` always needs."""
+    from datetime import timedelta
+    from .dates import compact, parse_time
+    if not args.init:
+        raise UserError(f"which GFS run? Add --init with its start time, e.g. --init {_latest_run()}")
+    if args.hours is None and args.end is None:
+        try:
+            example_end = compact(parse_time(args.init) + timedelta(hours=48))
+        except UserError:
+            example_end = "2026122712"
+        raise UserError(f"how far should it download? Add --hours (e.g. --hours 48) or --end (e.g. --end {example_end})")
+
+
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -70,6 +91,7 @@ def main(argv=None) -> int:
         return 0
     try:
         if args.command == "get":
+            _check_get_args(args)
             from . import get
             return get.run(args)
         if args.command == "completion":

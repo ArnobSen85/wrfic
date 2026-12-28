@@ -2,6 +2,11 @@
 
 What changed in each released version of wrfic. Only changes a user would notice are listed.
 
+## 1.1.1 (2026-12-27)
+
+- Fixed: clear messages when `--init`, or `--hours`/`--end`, is missing, with an example to copy
+- Fixed: Tab completion no longer suggests options you have already typed
+
 ## 1.1.0 (2026-12-26)
 
 - Added: Tab completion for bash, turned on with `wrfic completion --install`

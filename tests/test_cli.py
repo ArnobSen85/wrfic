@@ -41,6 +41,16 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("00, 06, 12 or 18", err)
 
+    def test_missing_init_is_explained(self):
+        code, _, err = run("get", "--hours", "6")
+        self.assertEqual(code, 2)
+        self.assertIn("which GFS run? Add --init", err)
+
+    def test_missing_hours_is_explained(self):
+        code, _, err = run("get", "--init", "2026122512", "--urls-only")
+        self.assertEqual(code, 2)
+        self.assertIn("Add --hours (e.g. --hours 48) or --end (e.g. --end 2026122712)", err)
+
     def test_verify_offline(self):
         with tempfile.TemporaryDirectory() as d:
             good = grib_file(3)
