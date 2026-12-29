@@ -7,6 +7,8 @@ What changed in each released version of wrfic. Only changes a user would notice
 - Added: FNL analyses with `--dataset fnl` (GDAS/FNL 0.25°, from 2015-07-08) and `--dataset fnl-1deg`
   (FNL 1°, from 2007-12-06), both from NCAR GDEX
 - Added: `wrfic verify` also checks FNL files and finds missing analysis times
+- Fixed: downloads from NCAR GDEX (GFS before 2021, and the backup when AWS lacks a file) failed, because
+  NCAR's old download address stopped working. wrfic now uses NCAR's THREDDS server.
 - Fixed: Tab completion turned on with `wrfic completion --install` now stays up to date after upgrades.
   If you turned it on before, run `wrfic completion --install` once more.
 

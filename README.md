@@ -83,7 +83,7 @@ Files are saved as `gfs.0p25.YYYYMMDDHH.fFFF.grib2`, whichever archive they came
 | Dataset (`--dataset`) | What it is | Files | From | Archive |
 |---|---|---|---|---|
 | `gfs` (default) | GFS 0.25° forecasts: one run, f000 to the end time | every 3 or 6 h, ~0.5 GB each | 2015-01-15 | NOAA on AWS, NCAR GDEX, NOAA NOMADS |
-| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, ~0.2 GB each | 2015-07-08 | NCAR GDEX (d083003) |
+| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, 0.2–0.5 GB each | 2015-07-08 | NCAR GDEX (d083003) |
 | `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NCAR GDEX (d083002) |
 
 All three use `Vtable.GFS` in WPS. FNL analyses are 6-hourly, so `--step` is 6 for them.

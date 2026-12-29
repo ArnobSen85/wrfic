@@ -28,7 +28,7 @@ class TestCli(unittest.TestCase):
     def test_old_date_goes_to_gdex(self):
         code, out, _ = run("get", "--init", "2019-06-01_00:00:00", "--hours", "0", "--urls-only")
         self.assertEqual(code, 0)
-        self.assertIn("osdf-director.osg-htc.org/ncar/gdex/d084001/2019/20190601/gfs.0p25.2019060100.f000.grib2",
+        self.assertIn("tds.gdex.ucar.edu/thredds/fileServer/files/d084001/2019/20190601/gfs.0p25.2019060100.f000.grib2",
                       out)
 
     def test_forced_source_outside_coverage(self):
@@ -55,17 +55,17 @@ class TestCli(unittest.TestCase):
         code, out, _ = run("get", "--dataset", "fnl", "--init", "2024090712", "--hours", "12", "--urls-only")
         self.assertEqual(code, 0)
         self.assertEqual(out.split(), [
-            "https://osdf-director.osg-htc.org/ncar/gdex/d083003/2024/202409/gdas1.fnl0p25.2024090712.f00.grib2",
-            "https://osdf-director.osg-htc.org/ncar/gdex/d083003/2024/202409/gdas1.fnl0p25.2024090718.f00.grib2",
-            "https://osdf-director.osg-htc.org/ncar/gdex/d083003/2024/202409/gdas1.fnl0p25.2024090800.f00.grib2"])
+            "https://tds.gdex.ucar.edu/thredds/fileServer/files/d083003/2024/202409/gdas1.fnl0p25.2024090712.f00.grib2",
+            "https://tds.gdex.ucar.edu/thredds/fileServer/files/d083003/2024/202409/gdas1.fnl0p25.2024090718.f00.grib2",
+            "https://tds.gdex.ucar.edu/thredds/fileServer/files/d083003/2024/202409/gdas1.fnl0p25.2024090800.f00.grib2"])
 
     def test_fnl_1deg_links_cross_month(self):
         code, out, _ = run("get", "--dataset", "fnl-1deg", "--init", "2024-09-30_18:00:00",
                            "--end", "2024-10-01_00:00:00", "--urls-only")
         self.assertEqual(code, 0)
         self.assertEqual(out.split(), [
-            "https://osdf-director.osg-htc.org/ncar/gdex/d083002/grib2/2024/2024.09/fnl_20240930_18_00.grib2",
-            "https://osdf-director.osg-htc.org/ncar/gdex/d083002/grib2/2024/2024.10/fnl_20241001_00_00.grib2"])
+            "https://tds.gdex.ucar.edu/thredds/fileServer/files/d083002/grib2/2024/2024.09/fnl_20240930_18_00.grib2",
+            "https://tds.gdex.ucar.edu/thredds/fileServer/files/d083002/grib2/2024/2024.10/fnl_20241001_00_00.grib2"])
 
     def test_fnl_rules(self):
         code, _, err = run("get", "--dataset", "fnl", "--init", "2024090712", "--hours", "12", "--step", "3")

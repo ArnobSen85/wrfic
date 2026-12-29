@@ -14,6 +14,8 @@ GDEX_START = datetime(2015, 1, 15, tzinfo=UTC)  # NCAR GDEX d084001 begins here
 AWS_START = datetime(2021, 1, 1, tzinfo=UTC)    # NOAA's AWS archive begins in early 2021
 NOMADS_DAYS = 10                                # NOMADS keeps only about the last 10 days
 GFS_V16 = datetime(2021, 3, 22, 12, tzinfo=UTC)  # from GFS v16, NOAA paths include 'atmos/'
+# NCAR GDEX files are downloaded through its THREDDS server (the older OSDF address stopped working in 2026)
+GDEX_FILES = "https://tds.gdex.ucar.edu/thredds/fileServer/files"
 
 
 @dataclass(frozen=True)
@@ -37,7 +39,7 @@ def _aws(init: datetime, fhr: int) -> list:
 
 
 def _gdex(init: datetime, fhr: int) -> list:
-    return [f"https://osdf-director.osg-htc.org/ncar/gdex/d084001/{init:%Y}/{init:%Y%m%d}/"
+    return [f"{GDEX_FILES}/d084001/{init:%Y}/{init:%Y%m%d}/"
             f"gfs.0p25.{compact(init)}.f{fhr:03d}.grib2"]
 
 

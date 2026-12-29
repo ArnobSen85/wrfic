@@ -18,7 +18,7 @@ from .download import Job
 from .sources import SOURCES, candidates, choose, local_name, parse_local_name
 
 UTC = timezone.utc
-GDEX = "https://osdf-director.osg-htc.org/ncar/gdex"
+from .sources import GDEX_FILES as GDEX
 MAX_ANALYSIS_HOURS = 24 * 366  # at most a year of analyses in one command
 
 
