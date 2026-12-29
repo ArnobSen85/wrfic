@@ -6,16 +6,17 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25608824.svg)](https://doi.org/10.5281/zenodo.25608824)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Download **GFS 0.25°** initial and boundary condition data for **WRF** with one command in the Ubuntu terminal.
+Download **GFS** and **FNL** initial and boundary condition data for **WRF** with one command in the Ubuntu terminal.
 
 ```bash
-wrfic get --init 2024090712 --hours 66
+wrfic get --init 2024090712 --hours 66                    # GFS 0.25° forecast run
+wrfic get --dataset fnl --init 2024090712 --hours 66      # FNL 0.25° analyses
 ```
 
 No Jupyter, no conda environment, no clicking through websites. `wrfic` picks the right archive for your date,
 continues interrupted downloads, checks every file is complete, and tells you what to put in `namelist.wps`.
 
-> **Version 1.0.0.** See what changed in the [changelog](CHANGELOG.md). Please report problems in
+> **Version 1.2.0.** See what changed in the [changelog](CHANGELOG.md). Please report problems in
 > [Issues](https://github.com/ArnobSen85/wrfic/issues).
 
 📖 **[Installation guide](docs/INSTALL.md)** (step by step, for first-time terminal users) ·
@@ -77,9 +78,19 @@ wrfic verify ./gfs_2024090712
 
 Files are saved as `gfs.0p25.YYYYMMDDHH.fFFF.grib2`, whichever archive they came from.
 
+## Datasets
+
+| Dataset (`--dataset`) | What it is | Files | From | Archive |
+|---|---|---|---|---|
+| `gfs` (default) | GFS 0.25° forecasts: one run, f000 to the end time | every 3 or 6 h, ~0.5 GB each | 2015-01-15 | NOAA on AWS, NCAR GDEX, NOAA NOMADS |
+| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, ~0.2 GB each | 2015-07-08 | NCAR GDEX (d083003) |
+| `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NCAR GDEX (d083002) |
+
+All three use `Vtable.GFS` in WPS. FNL analyses are 6-hourly, so `--step` is 6 for them.
+
 ## Where the data comes from
 
-With `--source auto`, wrfic chooses by date and falls back to the next archive if a file is missing:
+For GFS, with `--source auto`, wrfic chooses by date and falls back to the next archive if a file is missing:
 
 | Run date | Tried in this order |
 |---|---|
@@ -111,9 +122,9 @@ interval_seconds = 10800
 
 ## Planned
 
-- 1.2: `--namelist namelist.wps` to read the dates from your namelist, and fixes from user feedback
-- 1.3: GDAS/FNL analyses
-- 1.4: `wrfic subset`: download only the fields WRF needs
+- 1.3: ERA5 reanalysis
+- Later: `--namelist namelist.wps` to read the dates from your namelist, and `wrfic subset` to download only
+  the fields WRF needs
 
 ## Citing wrfic
 
@@ -126,6 +137,8 @@ Please cite the data you use:
 
 - NCEP GFS 0.25 Degree Global Forecast Grids Historical Archive, NSF NCAR GDEX, https://doi.org/10.5065/D65D8PWK
 - NOAA Global Forecast System (GFS), accessed from https://registry.opendata.aws/noaa-gfs-bdp-pds
+- NCEP GDAS/FNL 0.25 Degree Global Tropospheric Analyses and Forecast Grids, NSF NCAR GDEX, https://doi.org/10.5065/D65Q4T4Z
+- NCEP FNL Operational Model Global Tropospheric Analyses, continuing from July 1999, NSF NCAR GDEX, https://doi.org/10.5065/D6M043C6
 
 ## License
 

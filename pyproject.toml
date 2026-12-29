@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wrfic"
 dynamic = ["version"]
-description = "Download GFS 0.25 degree initial and boundary condition data for WRF from the terminal"
+description = "Download GFS and FNL initial and boundary condition data for WRF from the terminal"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Arnob Kumar Sen" }]
-keywords = ["WRF", "WPS", "GFS", "GRIB2", "NWP", "meteorology", "initial conditions"]
+keywords = ["WRF", "WPS", "GFS", "FNL", "GDAS", "GRIB2", "NWP", "meteorology", "initial conditions"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: POSIX :: Linux",

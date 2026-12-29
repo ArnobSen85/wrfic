@@ -2,6 +2,14 @@
 
 What changed in each released version of wrfic. Only changes a user would notice are listed.
 
+## 1.2.0 (2026-12-28)
+
+- Added: FNL analyses with `--dataset fnl` (GDAS/FNL 0.25°, from 2015-07-08) and `--dataset fnl-1deg`
+  (FNL 1°, from 2007-12-06), both from NCAR GDEX
+- Added: `wrfic verify` also checks FNL files and finds missing analysis times
+- Fixed: Tab completion turned on with `wrfic completion --install` now stays up to date after upgrades.
+  If you turned it on before, run `wrfic completion --install` once more.
+
 ## 1.1.1 (2026-12-27)
 
 - Fixed: clear messages when `--init`, or `--hours`/`--end`, is missing, with an example to copy

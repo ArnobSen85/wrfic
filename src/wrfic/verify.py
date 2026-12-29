@@ -1,4 +1,4 @@
-"""`wrfic verify`: check GFS files that are already on disk."""
+"""`wrfic verify`: check GFS and FNL files that are already on disk."""
 from __future__ import annotations
 
 import threading
@@ -6,22 +6,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import UserError, grib
-from .dates import compact
+from .datasets import identify, label_for
 from .download import NETWORK_ERRORS, find_remote, human, remote_size, run_parallel, short
 from .record import Record
-from .sources import SOURCES, candidates, choose, parse_local_name
+from .sources import SOURCES
 
 
 def run(args) -> int:
     folder = Path(args.folder).expanduser()
     if not folder.is_dir():
         raise UserError(f"'{folder}' is not a folder.")
-    files = sorted(p for p in folder.iterdir() if p.is_file() and parse_local_name(p.name))
+    now = datetime.now(timezone.utc)
+    info = {p: identify(p.name, now) for p in sorted(folder.iterdir()) if p.is_file()}
+    info = {p: i for p, i in info.items() if i}
+    files = list(info)
     parts = sorted(folder.glob("*.part"))
     if not files and not parts:
-        raise UserError(f"no files named like gfs.0p25.YYYYMMDDHH.fFFF.grib2 in '{folder}'.")
+        raise UserError(f"no GFS or FNL files (gfs.0p25.*, gdas1.fnl0p25.*, fnl_*) in '{folder}'.")
     record = Record(folder)
-    now = datetime.now(timezone.utc)
     where = "on this computer only" if args.offline else "and comparing sizes with the server"
     print(f"Checking {len(files)} file{'' if len(files) == 1 else 's'} in {folder.resolve()} {where}...\n")
 
@@ -46,12 +48,7 @@ def run(args) -> int:
             if remote is None:
                 remote, note = -1, f"no longer on {label}"
         else:
-            init, fhr = parse_local_name(path.name)
-            try:
-                order = choose("auto", init, now)
-            except UserError:
-                order = []
-            hit, notes = find_remote(candidates(order, init, fhr))
+            hit, notes = find_remote(info[path].cands)
             if hit:
                 remote, label = hit[2], SOURCES[hit[0]].label
             else:
@@ -68,23 +65,22 @@ def run(args) -> int:
         bad += status == "BAD"
         print(f"  {status:<4} {path.name}  {human(path.stat().st_size):>9}  {why}")
 
-    # gaps: forecast hours missing between the first and last file of each run
-    runs = {}
+    # gaps: files missing between the first and last file of each run or analysis series
+    series = {}
     for p in files:
-        init, fhr = parse_local_name(p.name)
-        runs.setdefault(compact(init), []).append(fhr)
+        series.setdefault(info[p].series, []).append(info[p])
     gaps = {}
-    for run_id, hrs in runs.items():
-        hrs.sort()
+    for name, items in series.items():
+        hrs = sorted(i.index for i in items)
         if len(hrs) > 1:
             step = min(b - a for a, b in zip(hrs, hrs[1:]))
             missing = sorted(set(range(hrs[0], hrs[-1] + 1, step)) - set(hrs))
             if missing:
-                gaps[run_id] = missing
+                gaps[name] = [label_for(items[0], h) for h in missing]
 
     print(f"\n{len(files) - bad}/{len(files)} file{'' if len(files) == 1 else 's'} complete.")
-    for run_id, missing in gaps.items():
-        print(f"Missing in run {run_id}: " + ", ".join(f"f{h:03d}" for h in missing))
+    for name, missing in gaps.items():
+        print(f"Missing in {name}: " + ", ".join(missing))
     if parts:
         print(f"{len(parts)} unfinished download{'' if len(parts) == 1 else 's'} (.part). Run the same `wrfic get` command again to finish them.")
     if bad:

@@ -45,9 +45,10 @@ Depends: python3 (>= 3.10)
 Installed-Size: $SIZE
 Maintainer: Arnob Kumar Sen <ArnobSen85@users.noreply.github.com>
 Homepage: https://github.com/ArnobSen85/wrfic
-Description: download GFS 0.25 degree data for WRF initial and boundary conditions
- wrfic downloads GFS 0.25 degree forecast files for one run with a single
- command, picking the archive by date (NOAA on AWS, NCAR GDEX, NOAA NOMADS).
+Description: download GFS and FNL data for WRF initial and boundary conditions
+ wrfic downloads GFS 0.25 degree forecast files for one run, or FNL 0.25 and
+ 1 degree analyses, with a single command, picking the archive by date
+ (NOAA on AWS, NCAR GDEX, NOAA NOMADS).
  It continues interrupted downloads, checks that every file is complete, and
  prints the WPS commands and namelist.wps lines to use next.
 EOF

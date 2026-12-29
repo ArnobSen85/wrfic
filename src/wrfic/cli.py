@@ -12,6 +12,7 @@ examples:
   wrfic get --init 2024090712 --end 2024091006 --step 6
   wrfic get --init "2024-09-07_12:00:00" --end "2024-09-10_06:00:00"
   wrfic get --init 2024090712 --hours 66 --dry-run
+  wrfic get --dataset fnl --init 2024090712 --hours 66      # FNL 0.25° analyses
   wrfic verify ./gfs_2024090712
   wrfic completion --install          # Tab completion, once
 """
@@ -20,22 +21,26 @@ examples:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="wrfic",
-        description="Download GFS 0.25° initial and boundary condition data for WRF.",
+        description="Download GFS and FNL initial and boundary condition data for WRF.",
         epilog=EXAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version=f"wrfic {__version__}")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
 
     g = sub.add_parser(
         "get", help="download the GFS files for one run",
-        description="Download GFS 0.25° files f000 to the end time for one GFS run.",
+        description="Download GFS 0.25° forecast files for one run, or FNL analyses for a period.",
         epilog=EXAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
     g.add_argument("--init", metavar="TIME",
-                   help="required. GFS start time: 2024090712 or 2024-09-07_12:00:00 (hour 00, 06, 12 or 18 UTC)")
+                   help="required. Start time: 2024090712 or 2024-09-07_12:00:00 (hour 00, 06, 12 or 18 UTC)")
     span = g.add_mutually_exclusive_group()
-    span.add_argument("--hours", type=int, metavar="N", help="how many hours after --init to download, up to 240 (this or --end is required)")
+    span.add_argument("--hours", type=int, metavar="N", help="how many hours after --init to download, up to 240 for gfs (this or --end is required)")
     span.add_argument("--end", metavar="TIME", help="last time to download, same formats as --init")
-    g.add_argument("--step", type=int, choices=(3, 6), default=3, help="hours between files (default: 3)")
-    g.add_argument("--out", metavar="DIR", help="folder to save into (default: ./gfs_YYYYMMDDHH)")
+    g.add_argument("--dataset", choices=("gfs", "fnl", "fnl-1deg"), default="gfs",
+                   help="gfs: GFS 0.25° forecasts (default); fnl: GDAS/FNL 0.25° analyses; "
+                        "fnl-1deg: FNL 1° analyses")
+    g.add_argument("--step", type=int, choices=(3, 6), default=None,
+                   help="hours between files (default: 3 for gfs, 6 for fnl and fnl-1deg)")
+    g.add_argument("--out", metavar="DIR", help="folder to save into (default: ./gfs_YYYYMMDDHH, ./fnl_..., ./fnl1deg_...)")
     g.add_argument("--source", choices=("auto", "aws", "gdex", "nomads"), default="auto",
                    help="archive to use (default: auto, chosen by date)")
     g.add_argument("--workers", type=int, default=2, metavar="N",
@@ -74,7 +79,8 @@ def _check_get_args(args):
     from datetime import timedelta
     from .dates import compact, parse_time
     if not args.init:
-        raise UserError(f"which GFS run? Add --init with its start time, e.g. --init {_latest_run()}")
+        what = "which GFS run?" if args.dataset == "gfs" else "from when?"
+        raise UserError(f"{what} Add --init with the start time, e.g. --init {_latest_run()}")
     if args.hours is None and args.end is None:
         try:
             example_end = compact(parse_time(args.init) + timedelta(hours=48))

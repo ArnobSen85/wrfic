@@ -1,15 +1,15 @@
 # wrfic user guide
 
-Version 1.1.1. Not installed yet? See the [installation guide](INSTALL.md).
+Version 1.2.0. Not installed yet? See the [installation guide](INSTALL.md).
 
-wrfic downloads **GFS 0.25°** forecast files to use as initial and boundary conditions for **WRF**.
-You give it the GFS start time and how long your simulation is; it does the rest.
+wrfic downloads **GFS 0.25°** forecasts or **FNL** analyses to use as initial and boundary conditions for **WRF**.
+You give it the start time and how long your simulation is; it does the rest.
 
 wrfic has two commands:
 
 | Command | What it does |
 |---|---|
-| `wrfic get` | Downloads the GFS files for one run |
+| `wrfic get` | Downloads GFS files for one run, or FNL analyses for a period |
 | `wrfic verify` | Checks GFS files you already have |
 | `wrfic completion` | Turns on Tab completion |
 
@@ -148,7 +148,38 @@ So a file with the `.grib2` name is complete. A cut-off file or a server error p
 
 ---
 
-## 3. Where the data comes from
+## 3. Datasets: GFS or FNL
+
+Choose with `--dataset`. Without it, wrfic downloads GFS.
+
+| Dataset (`--dataset`) | What it is | Files | From | Archive |
+|---|---|---|---|---|
+| `gfs` (default) | GFS 0.25° forecasts: one run, f000 to the end time | every 3 or 6 h, ~0.5 GB each | 2015-01-15 | NOAA on AWS, NCAR GDEX, NOAA NOMADS |
+| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, ~0.2 GB each | 2015-07-08 | NCAR GDEX (d083003) |
+| `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NCAR GDEX (d083002) |
+
+```bash
+# FNL 0.25° analyses every 6 hours, from 2024-09-07 12 UTC for 66 hours (12 files)
+wrfic get --dataset fnl --init 2024090712 --hours 66
+
+# FNL 1°, giving the end time instead
+wrfic get --dataset fnl-1deg --init 2024090712 --end 2024091006
+```
+
+- **GFS** is one forecast run: every file comes from the run that started at `--init`.
+- **FNL** is a series of analyses: each file is the best estimate of the atmosphere at its own time. Many
+  hindcast (past-event) studies use FNL for this reason.
+- FNL analyses are 6-hourly, so `--step` is always 6 for FNL (`interval_seconds = 21600` in WPS). With
+  `--step 3`, wrfic stops and tells you.
+- FNL files keep NCAR's own names (`gdas1.fnl0p25.2024090712.f00.grib2`, `fnl_20240907_12_00.grib2`).
+  The default folders are `fnl_YYYYMMDDHH` and `fnl1deg_YYYYMMDDHH`.
+- All three datasets use `Vtable.GFS`. wrfic prints the right `link_grib.csh` line for each.
+- NCAR adds new FNL data with some delay, so the last few days or weeks may not be there yet. Use GFS for
+  very recent dates.
+
+---
+
+## 4. Where the GFS data comes from
 
 With the default `--source auto`, wrfic picks the archive by the date of the run and falls back to the next
 one if a file is missing:
@@ -167,7 +198,7 @@ blocks users who send too many requests.
 
 ---
 
-## 4. After downloading: running WPS
+## 5. After downloading: running WPS
 
 At the end wrfic prints the next steps for your run, for example:
 
@@ -186,13 +217,13 @@ Copy these into your WPS folder and `namelist.wps`, then run `ungrib.exe` and `m
 
 ---
 
-## 5. Checking files you already have: `wrfic verify`
+## 6. Checking files you already have: `wrfic verify`
 
 ```bash
 wrfic verify ./gfs_2024090712
 ```
 
-For every `gfs.0p25.*.grib2` file in the folder, it checks:
+For every GFS or FNL file in the folder (`gfs.0p25.*`, `gdas1.fnl0p25.*`, `fnl_*`), it checks:
 
 - the GRIB structure (is the file whole?), and
 - the size against the server's size for the same file (needs internet).
@@ -219,7 +250,7 @@ This also works on folders downloaded with other scripts, as long as the files a
 
 ---
 
-## 6. Download links only: `--urls-only`
+## 7. Download links only: `--urls-only`
 
 ```bash
 wrfic get --init 2024090712 --hours 66 --urls-only
@@ -238,7 +269,7 @@ Run `wrfic get` normally whenever you can.
 
 ---
 
-## 7. Tab completion
+## 8. Tab completion
 
 Turn it on once:
 
@@ -253,6 +284,7 @@ wrfic g<Tab>                  →  wrfic get
 wrfic get --so<Tab>           →  wrfic get --source
 wrfic get --source <Tab><Tab> →  auto  aws  gdex  nomads
 wrfic get --init <Tab><Tab>   →  the 8 most recent GFS runs, e.g. 2026122412  2026122406 ...
+wrfic get --dataset <Tab><Tab> →  gfs  fnl  fnl-1deg
 wrfic verify <Tab><Tab>       →  your folders
 ```
 
@@ -261,15 +293,15 @@ To turn it off: `wrfic completion --uninstall`.
 
 ---
 
-## 8. Limits of this version
+## 9. Limits of this version
 
-- GFS 0.25° only. FNL and other datasets are planned.
+- GFS 0.25° and FNL (0.25° and 1°). ERA5 is planned.
 - Forecast hours up to 240, every 3 or 6 hours.
 - Runs from 2015-01-15 onward.
 - Downloads the full global files with all variables (about 0.5 GB each). Downloading only your region or the
   fields WRF needs is planned.
 
-## 9. Exit codes (for scripts)
+## 10. Exit codes (for scripts)
 
 | Code | Meaning |
 |---|---|

@@ -40,13 +40,14 @@ def namelist(t: datetime) -> str:
 
 
 def forecast_hours(init: datetime, step: int, hours: int | None = None,
-                   end: datetime | None = None, now: datetime | None = None) -> list[int]:
+                   end: datetime | None = None, now: datetime | None = None,
+                   max_hours: int = MAX_HOURS) -> list[int]:
     """Check the request and return the forecast hours to download, e.g. [0, 3, ..., 66]."""
     now = now or datetime.now(timezone.utc)
     if init.hour not in (0, 6, 12, 18):
-        raise UserError(f"GFS runs start at 00, 06, 12 or 18 UTC; --init {compact(init)} starts at {init.hour:02d} UTC.")
+        raise UserError(f"--init must be at 00, 06, 12 or 18 UTC; {compact(init)} is at {init.hour:02d} UTC.")
     if init > now:
-        raise UserError(f"the GFS run {compact(init)} is in the future.")
+        raise UserError(f"{compact(init)} is in the future.")
 
     if end is not None:
         if end < init:
@@ -58,8 +59,10 @@ def forecast_hours(init: datetime, step: int, hours: int | None = None,
             raise UserError("--hours must be 0 or more.")
         what = f"--hours {hours}"
 
-    if hours > MAX_HOURS:
-        raise UserError(f"{what} goes past {MAX_HOURS} h; GFS 0.25 deg is 3-hourly only up to f{MAX_HOURS}.")
+    if hours > max_hours:
+        if max_hours == MAX_HOURS:
+            raise UserError(f"{what} goes past {MAX_HOURS} h; GFS 0.25 deg is 3-hourly only up to f{MAX_HOURS}.")
+        raise UserError(f"{what} is more than {max_hours // 24} days; download it in parts.")
     if hours % step:
         low, high = hours - hours % step, hours - hours % step + step
         raise UserError(f"{what} is not a multiple of --step {step}. Use {low} or {high} hours instead.")

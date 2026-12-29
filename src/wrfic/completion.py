@@ -1,8 +1,8 @@
 """`wrfic completion`: Tab completion for bash.
 
-`wrfic completion --install` saves the script where Ubuntu's bash looks for user completions
-(~/.local/share/bash-completion/completions/wrfic). A new terminal then completes wrfic commands,
-options and values when you press Tab. The .deb package installs the same script for everyone.
+`wrfic completion --install` saves a small loader where Ubuntu's bash looks for user completions
+(~/.local/share/bash-completion/completions/wrfic). Each new terminal then asks the installed wrfic for
+its completion, so it always matches the installed version. The .deb installs the full script for everyone.
 """
 from __future__ import annotations
 
@@ -59,13 +59,14 @@ _wrfic() {
         get)
             case "$prev" in
                 --init)    COMPREPLY=($(compgen -W "$(_wrfic_recent_runs)" -- "$cur")); return ;;
+                --dataset) COMPREPLY=($(compgen -W "gfs fnl fnl-1deg" -- "$cur")); return ;;
                 --step)    COMPREPLY=($(compgen -W "3 6" -- "$cur")); return ;;
                 --source)  COMPREPLY=($(compgen -W "auto aws gdex nomads" -- "$cur")); return ;;
                 --workers) COMPREPLY=($(compgen -W "1 2 3 4 5 6 7 8" -- "$cur")); return ;;
                 --out)     compopt -o filenames 2>/dev/null; COMPREPLY=($(compgen -d -- "$cur")); return ;;
                 --hours | --end) return ;;
             esac
-            COMPREPLY=($(compgen -W "$(_wrfic_unused "--init --hours --end --step --out --source --workers --dry-run --urls-only --help")" -- "$cur"))
+            COMPREPLY=($(compgen -W "$(_wrfic_unused "--init --hours --end --dataset --step --out --source --workers --dry-run --urls-only --help")" -- "$cur"))
             ;;
         verify)
             if [[ "$cur" == -* ]]; then
@@ -85,6 +86,16 @@ complete -F _wrfic wrfic
 '''
 
 
+# What `wrfic completion --install` saves. It is only a loader: each new terminal asks the installed
+# wrfic for its current completion, so Tab completion can never fall behind an upgrade.
+LOADER = """# wrfic Tab completion loader (from `wrfic completion --install`)
+# Asks the installed wrfic for its current completion, so it stays up to date after upgrades.
+if command -v wrfic >/dev/null 2>&1; then
+    eval "$(wrfic completion bash 2>/dev/null)"
+fi
+"""
+
+
 def user_script_path() -> Path:
     data = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
     return Path(data) / "bash-completion" / "completions" / "wrfic"
@@ -94,7 +105,7 @@ def run(args) -> int:
     path = user_script_path()
     if args.install:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(BASH_SCRIPT)
+        path.write_text(LOADER)
         print(f"Tab completion installed: {path}")
         print("Open a new terminal, then type `wrfic ` and press Tab twice.")
         return 0

@@ -127,6 +127,7 @@ class Console:
         self._quit = threading.Event()
         self._thread = None
         self.active = {}  # file key -> [bytes on disk, full size or -1], for files downloading now
+        self.labels = {}  # file key -> short label
 
     def begin(self, key: str, have: int, total: int):
         with self._lock:
@@ -147,8 +148,7 @@ class Console:
         width = 20 if len(self.active) == 1 else 10  # one file: a longer bar (5% per block)
         for key in sorted(self.active):
             have, total = self.active[key]
-            m = re.search(r"\.(f\d{3})\.", key)
-            label = m.group(1) if m else key
+            label = self.labels.get(key, key)
             if total > 0:
                 pct = min(100 * have // total, 100)
                 filled = pct * width // 100
@@ -209,6 +209,7 @@ class Job:
     fhr: int
     name: str
     cands: list  # [(archive, url), ...] in the order to try
+    label: str = ""  # short name for progress lines, e.g. f006 or 09-07 12Z
 
 
 @dataclass
@@ -311,6 +312,7 @@ def download_file(job: Job, out: Path, ctx: Context) -> Result:
 def _download_file(job: Job, out: Path, ctx: Context) -> Result:
     final = out / job.name
     part = out / (job.name + ".part")
+    ctx.console.labels[part.name] = job.label or job.name
 
     if final.exists():
         res = _already_complete(final, job, ctx)
