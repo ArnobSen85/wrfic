@@ -20,6 +20,7 @@ class FakeArchive:
         self.files = {}
         self.drop_once = set()   # paths whose first GET is cut off halfway
         self.requests = []       # (method, path, Range header)
+        self.busy = {}           # path -> list of error codes to answer with first, e.g. [503, 429]
         archive = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -28,6 +29,15 @@ class FakeArchive:
 
             def _serve(self, body_wanted):
                 archive.requests.append((self.command, self.path, self.headers.get("Range")))
+                codes = archive.busy.get(self.path)
+                if codes:
+                    code = codes.pop(0)
+                    self.send_response(code)
+                    if code == 429:
+                        self.send_header("Retry-After", "0")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 data = archive.files.get(self.path)
                 if data is None:
                     self.send_response(404)

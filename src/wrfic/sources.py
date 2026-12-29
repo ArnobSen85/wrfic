@@ -50,7 +50,8 @@ def _nomads(init: datetime, fhr: int) -> list:
 
 SOURCES = {
     "aws": Source("aws", "AWS", "2021 to now", 0, _aws),
-    "gdex": Source("gdex", "GDEX", "2015-01-15 to mid-2026", 0, _gdex),
+    # NCAR's server limits busy users (error 429), so at most two downloads at a time there.
+    "gdex": Source("gdex", "GDEX", "2015-01-15 to mid-2026", 2, _gdex),
     # NOMADS blocks users who send many requests at once, so only one download at a time there.
     "nomads": Source("nomads", "NOMADS", f"about the last {NOMADS_DAYS} days", 1, _nomads),
 }

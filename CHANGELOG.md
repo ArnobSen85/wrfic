@@ -9,6 +9,8 @@ What changed in each released version of wrfic. Only changes a user would notice
 - Added: `wrfic verify` also checks FNL files and finds missing analysis times
 - Fixed: downloads from NCAR GDEX (GFS before 2021, and the backup when AWS lacks a file) failed, because
   NCAR's old download address stopped working. wrfic now uses NCAR's THREDDS server.
+- Improved: when a server is busy or limiting requests (errors 429, 502, 503, 504), wrfic waits longer
+  (30 s, 60 s, 120 s, or as long as the server asks) and downloads at most 2 files at once from GDEX.
 - Fixed: Tab completion turned on with `wrfic completion --install` now stays up to date after upgrades.
   If you turned it on before, run `wrfic completion --install` once more.
 

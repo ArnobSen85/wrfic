@@ -28,6 +28,9 @@ USER_AGENT = f"wrfic/{__version__} (+https://github.com/ArnobSen85/wrfic)"
 TIMEOUT = 60            # seconds without data before a connection counts as dropped
 CHUNK = 1024 * 1024     # read 1 MB at a time
 ATTEMPTS = 3            # tries per link before moving to the next archive
+BUSY = {429, 502, 503, 504}  # server codes meaning "busy or limiting requests: try again later"
+BUSY_ATTEMPTS = 4       # tries per link when the server says it is busy
+MAX_RETRY_AFTER = 300   # never wait longer than this, whatever the server asks
 MISSING = {403, 404, 410}  # server codes meaning "this file is not here"
 NETWORK_ERRORS = (OSError, http.client.HTTPException)
 
@@ -51,10 +54,24 @@ def human(n: int) -> str:
 
 def short(err: Exception) -> str:
     if isinstance(err, urllib.error.HTTPError):
+        if err.code == 429:
+            return "server is limiting requests (error 429)"
+        if err.code in BUSY:
+            return f"server is busy (error {err.code})"
         return f"server error {err.code}"
     if isinstance(err, urllib.error.URLError):
         return f"connection problem ({err.reason})"
     return str(err) or type(err).__name__
+
+
+def busy_wait(err: Exception, attempt: int, waits: tuple):
+    """Seconds to wait if err means the server is busy; None if it doesn't."""
+    if not (isinstance(err, urllib.error.HTTPError) and err.code in BUSY):
+        return None
+    asked = (err.headers or {}).get("Retry-After", "") if hasattr(err, "headers") else ""
+    if asked and asked.strip().isdigit():
+        return min(int(asked), MAX_RETRY_AFTER)
+    return waits[min(attempt - 1, len(waits) - 1)]
 
 
 # ---------------------------------------------------------------- talking to servers
@@ -227,6 +244,7 @@ class Context:
     console: Console
     stop: threading.Event = field(default_factory=threading.Event)
     waits: tuple = (5, 15, 30)  # seconds to wait before retry 1, 2, 3
+    busy_waits: tuple = (30, 60, 120)  # longer waits when the server says it is busy
     limits: dict = field(default_factory=dict)  # archive name -> Semaphore
 
 
@@ -332,7 +350,9 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
         label = SOURCES[source].label
         sem = ctx.limits.get(source)
         missing = False
-        for attempt in range(1, ATTEMPTS + 1):
+        attempt, limit = 0, ATTEMPTS
+        while attempt < limit:
+            attempt += 1
             if ctx.stop.is_set():
                 raise Stopped()
             try:
@@ -346,10 +366,14 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
                 break
             except NETWORK_ERRORS as e:
                 notes.append(f"{label}: {short(e)}")
-                if attempt < ATTEMPTS:
+                wait = busy_wait(e, attempt, ctx.busy_waits)
+                if wait is not None:
+                    limit = BUSY_ATTEMPTS  # a busy server gets more patience
+                else:
                     wait = ctx.waits[min(attempt - 1, len(ctx.waits) - 1)]
-                    ctx.console.say(f"  retry {job.name}  {label}: {short(e)}; trying again in {wait} s "
-                                    f"({attempt}/{ATTEMPTS - 1})")
+                if attempt < limit:
+                    ctx.console.say(f"  wait  {job.name}  {label} {short(e)}; trying again in {wait} s "
+                                    f"({attempt}/{limit - 1})")
                     if ctx.stop.wait(wait):
                         raise Stopped()
                 continue
