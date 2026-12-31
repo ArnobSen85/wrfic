@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="archive to use (default: auto, chosen by date)")
     g.add_argument("--workers", type=int, default=2, metavar="N",
                    help="files downloaded at once, 1 to 8 (default: 2)")
+    g.add_argument("--patient", action="store_true",
+                   help="if a server is busy, keep trying gently for up to an hour per file")
     mode = g.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true",
                       help="show which files exist and their total size; download nothing")

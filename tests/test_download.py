@@ -60,6 +60,96 @@ class TestDownload(unittest.TestCase):
         self.assertEqual(r.status, "done")
         self.assertEqual((self.out / NAME).read_bytes(), self.data)
 
+    def test_always_busy_is_reported_as_busy(self):
+        self.archive.busy["/a/file"] = [503] * 10
+        r = self.run_job()
+        self.assertEqual(r.status, "failed")
+        self.assertEqual(r.busy, {"AWS": {503}})
+
+    def test_patient_mode_keeps_trying(self):
+        import wrfic.download as d
+        old = d.PATIENT_WAITS
+        d.PATIENT_WAITS = (0,)  # no real waiting in the test
+        try:
+            self.archive.busy["/a/file"] = [503] * 6  # more busy answers than normal mode accepts
+            cands = [("aws", self.archive.url + "/a/file")]
+            ctx = Context(record=Record(self.out), console=Console(1), waits=(0, 0, 0),
+                          busy_waits=(0, 0, 0), patient=True)
+            with redirect_stdout(io.StringIO()):
+                r = download_file(Job(0, NAME, cands), self.out, ctx)
+            self.assertEqual(r.status, "done")
+        finally:
+            d.PATIENT_WAITS = old
+
+    def _ctx(self, **kw):
+        return Context(record=Record(self.out), console=Console(2), waits=(0, 0, 0), busy_waits=(0, 0, 0), **kw)
+
+    def test_busy_archive_slows_down_once_for_everyone(self):
+        from wrfic.download import run_parallel
+        self.archive.files["/a/file2"] = self.data
+        self.archive.busy["/a/file"] = [503]
+        self.archive.busy["/a/file2"] = [503]
+        ctx = self._ctx(ask=False)
+        jobs = [Job(0, NAME, [("gdex", self.archive.url + "/a/file")]),
+                Job(3, "gfs.0p25.2024090712.f003.grib2", [("gdex", self.archive.url + "/a/file2")])]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            results = run_parallel(jobs, lambda j: download_file(j, self.out, ctx), 2, ctx.stop)
+        self.assertEqual(sorted(r.status for r in results), ["done", "done"])
+        self.assertEqual(out.getvalue().count("GDEX is busy: slowing down"), 1)
+
+    def test_very_busy_without_a_terminal_gives_a_tip(self):
+        self.archive.busy["/a/file"] = [503] * 10
+        ctx = self._ctx(ask=False)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            r = download_file(Job(0, NAME, [("aws", self.archive.url + "/a/file")]), self.out, ctx)
+        self.assertEqual(r.status, "failed")
+        self.assertIn("Tip: AWS is very busy", out.getvalue())
+        self.assertEqual(out.getvalue().count("Tip:"), 1)  # once, not for every try
+
+    def _answer(self, text):
+        import os, sys
+        r, w = os.pipe()
+        os.write(w, text.encode())
+        os.close(w)
+        old = sys.stdin
+        sys.stdin = os.fdopen(r)
+        return old
+
+    def test_saying_yes_switches_to_patient_mode(self):
+        import sys
+        import wrfic.download as d
+        old_waits, d.PATIENT_WAITS = d.PATIENT_WAITS, (0,)
+        old_stdin = self._answer("y\n")
+        try:
+            self.archive.busy["/a/file"] = [503] * 6  # more than normal mode accepts
+            ctx = self._ctx(ask=True)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                r = download_file(Job(0, NAME, [("aws", self.archive.url + "/a/file")]), self.out, ctx)
+            self.assertEqual(r.status, "done")
+            self.assertTrue(ctx.patient)
+            self.assertIn("Patient mode on", out.getvalue())
+        finally:
+            sys.stdin = old_stdin
+            d.PATIENT_WAITS = old_waits
+
+    def test_no_answer_continues_normally(self):
+        import sys
+        old_stdin = self._answer("")  # nothing typed
+        try:
+            self.archive.busy["/a/file"] = [503] * 10
+            ctx = self._ctx(ask=True, ask_timeout=1)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                r = download_file(Job(0, NAME, [("aws", self.archive.url + "/a/file")]), self.out, ctx)
+            self.assertEqual(r.status, "failed")
+            self.assertFalse(ctx.patient)
+            self.assertIn("Continuing normally", out.getvalue())
+        finally:
+            sys.stdin = old_stdin
+
     def test_busy_wait_rules(self):
         def err(code, retry_after=None):
             headers = {"Retry-After": retry_after} if retry_after else {}

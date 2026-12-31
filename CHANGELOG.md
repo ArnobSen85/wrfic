@@ -5,7 +5,13 @@ What changed in each released version of wrfic. Only changes a user would notice
 ## 1.2.0 (2026-12-28)
 
 - Added: FNL analyses with `--dataset fnl` (GDAS/FNL 0.25°, from 2015-07-08) and `--dataset fnl-1deg`
-  (FNL 1°, from 2007-12-06), both from NCAR GDEX
+  (FNL 1°, from 2007-12-06)
+- Added: FNL also comes from NOAA on AWS (2021 on, faster) and NOMADS (last ~10 days). NCAR's FNL files are
+  byte-for-byte the same as NCEP's GDAS analysis files there; wrfic saves them under NCAR's names.
+- Added: when a server is busy, wrfic slows down by itself (one file at a time from that archive, pausing
+  together) and, if it stays busy, asks once whether to switch to patient mode
+- Added: `--patient` keeps trying a busy server gently for up to an hour per file
+- Added: when a server stays busy, wrfic says so at the end and suggests what to do
 - Added: `wrfic verify` also checks FNL files and finds missing analysis times
 - Fixed: downloads from NCAR GDEX (GFS before 2021, and the backup when AWS lacks a file) failed, because
   NCAR's old download address stopped working. wrfic now uses NCAR's THREDDS server.

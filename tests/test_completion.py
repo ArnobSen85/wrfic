@@ -47,7 +47,7 @@ COMP_WORDS=(wrfic get --dataset ""); COMP_CWORD=3; _wrfic; echo "${COMPREPLY[*]}
             out = subprocess.run(["bash", str(script)], capture_output=True, text=True, check=True).stdout.split("\n")
             self.assertEqual(out[0], "auto aws gdex nomads")
             self.assertEqual(out[1], "8")  # the 8 latest GFS runs
-            self.assertEqual(out[2], "--dataset --step --out --source --workers --dry-run --urls-only --help")  # used ones hidden
+            self.assertEqual(out[2], "--dataset --step --out --source --workers --patient --dry-run --urls-only --help")  # used ones hidden
             self.assertEqual(out[3], "gfs fnl fnl-1deg")
 
 

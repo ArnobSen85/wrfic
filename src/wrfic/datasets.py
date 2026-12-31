@@ -1,10 +1,15 @@
 """The datasets wrfic can download, and everything that differs between them.
 
   gfs       GFS 0.25° forecasts: one run, f000 to the end time       (AWS, GDEX, NOMADS)
-  fnl       GDAS/FNL 0.25° analyses: one file every 6 hours           (NCAR GDEX d083003)
-  fnl-1deg  FNL 1° analyses: one file every 6 hours                   (NCAR GDEX d083002)
+  fnl       GDAS/FNL 0.25° analyses: one file every 6 hours           (AWS, NCAR GDEX d083003, NOMADS)
+  fnl-1deg  FNL 1° analyses: one file every 6 hours                   (AWS, NCAR GDEX d083002, NOMADS)
 
 All three use Vtable.GFS in WPS.
+
+NCAR's FNL files are NCEP's GDAS analysis files under another name: a byte-for-byte comparison
+(December 2026) found gdas1.fnl0p25.YYYYMMDDHH.f00.grib2 identical to gdas.tHHz.pgrb2.0p25.f000,
+and fnl_YYYYMMDD_HH_00.grib2 identical to gdas.tHHz.pgrb2.1p00.f000. So wrfic can take FNL from
+NOAA's archives too, and still saves it under NCAR's name.
 """
 from __future__ import annotations
 
@@ -15,7 +20,8 @@ from datetime import datetime, timedelta, timezone
 from . import UserError
 from .dates import compact, forecast_hours, namelist
 from .download import Job
-from .sources import SOURCES, candidates, choose, local_name, parse_local_name
+from .sources import (AWS_START, GFS_V16, SOURCES, candidates, choose, covers, local_name,
+                      parse_local_name)
 
 UTC = timezone.utc
 from .sources import GDEX_FILES as GDEX
@@ -37,9 +43,9 @@ DATASETS = {
     "gfs": Dataset("gfs", "GFS 0.25°", (3, 6), datetime(2015, 1, 15, tzinfo=UTC),
                    "2015-01-15 to now", "gfs", "gfs.0p25.{init}.f*"),
     "fnl": Dataset("fnl", "FNL 0.25°", (6,), datetime(2015, 7, 8, tzinfo=UTC),
-                   "2015-07-08 onward (NCAR adds new months with some delay)", "fnl", "gdas1.fnl0p25.*"),
+                   "2015-07-08 to now", "fnl", "gdas1.fnl0p25.*"),
     "fnl-1deg": Dataset("fnl-1deg", "FNL 1°", (6,), datetime(2007, 12, 6, tzinfo=UTC),
-                        "2007-12-06 onward (NCAR adds new days with some delay)", "fnl1deg", "fnl_*"),
+                        "2007-12-06 to now", "fnl1deg", "fnl_*"),
 }
 
 
@@ -59,6 +65,34 @@ def fnl1_name(t: datetime) -> str:
 
 def fnl1_url(t: datetime) -> str:
     return f"{GDEX}/d083002/grib2/{t:%Y}/{t:%Y.%m}/{fnl1_name(t)}"
+
+
+def gdas_urls(source: str, t: datetime, res: str) -> list:
+    """Links to the NCEP GDAS analysis file (identical to NCAR's FNL) on AWS or NOMADS. res: 0p25 or 1p00."""
+    name = f"gdas.t{t:%H}z.pgrb2.{res}.f000"
+    if source == "aws":
+        base = f"https://noaa-gfs-bdp-pds.s3.amazonaws.com/gdas.{t:%Y%m%d}/{t:%H}"
+        with_atmos, without = f"{base}/atmos/{name}", f"{base}/{name}"
+        return [with_atmos, without] if t >= GFS_V16 else [without, with_atmos]
+    if source == "nomads":
+        return [f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gdas.{t:%Y%m%d}/{t:%H}/atmos/{name}"]
+    return []
+
+
+def fnl_candidates(dataset: str, t: datetime, order: list) -> list:
+    """All (archive, url) pairs to try for one FNL time, in order."""
+    res, gdex = ("0p25", fnl_url) if dataset == "fnl" else ("1p00", fnl1_url)
+    out = []
+    for source in order:
+        out += [(source, gdex(t))] if source == "gdex" else [(source, u) for u in gdas_urls(source, t, res)]
+    return out
+
+
+def fnl_order(source: str, ds: "Dataset", t: datetime, now: datetime) -> list:
+    """Archives that have the analysis at time t, in the order to try: AWS is fastest, GDEX goes furthest back."""
+    def has(n):
+        return t >= ds.start and (n != "aws" or t >= AWS_START) and (n != "nomads" or covers("nomads", t, now))
+    return [n for n in ("aws", "gdex", "nomads") if has(n) and source in ("auto", n)]
 
 
 _FNL = re.compile(r"^gdas1\.fnl0p25\.(\d{10})\.f00\.grib2$")
@@ -109,8 +143,6 @@ def plan(dataset: str, init: datetime, step, hours, end, source: str, now: datet
         return Plan(ds, init, init + timedelta(hours=fhrs[-1]), step, order, jobs)
 
     # FNL: one analysis file every 6 hours from --init to the end time
-    if source not in ("auto", "gdex"):
-        raise UserError(f"{ds.label} is only archived on NCAR GDEX. Leave out --source.")
     if init < ds.start:
         raise UserError(f"{ds.label} starts on {ds.start:%Y-%m-%d}; {compact(init)} is earlier. "
                         f"Its archive covers {ds.coverage}.")
@@ -118,9 +150,17 @@ def plan(dataset: str, init: datetime, step, hours, end, source: str, now: datet
     times = [init + timedelta(hours=h) for h in offsets]
     if times[-1] > now:
         raise UserError(f"the last analysis, {compact(times[-1])}, is in the future.")
-    name, url = (fnl_name, fnl_url) if dataset == "fnl" else (fnl1_name, fnl1_url)
-    jobs = [Job(h, name(t), [("gdex", url(t))], short_time(t)) for h, t in zip(offsets, times)]
-    return Plan(ds, init, times[-1], step, ["gdex"], jobs)
+    name = fnl_name if dataset == "fnl" else fnl1_name
+    jobs, order = [], []
+    for h, t in zip(offsets, times):
+        archives = fnl_order(source, ds, t, now)
+        if not archives:
+            s = SOURCES[source]
+            raise UserError(f"{s.label} does not have {ds.label} for {compact(t)}; it covers {s.coverage}. "
+                            "Leave out --source to let wrfic choose.")
+        order += [a for a in archives if a not in order]
+        jobs.append(Job(h, name(t), fnl_candidates(dataset, t, archives), short_time(t)))
+    return Plan(ds, init, times[-1], step, order, jobs)
 
 
 # ---------------------------------------------------------------- recognising files on disk (for verify)
@@ -146,11 +186,13 @@ def identify(name: str, now: datetime):
     m = _FNL.match(name)
     if m:
         t = datetime.strptime(m.group(1), "%Y%m%d%H").replace(tzinfo=UTC)
-        return FileInfo("FNL 0.25°", _hours(t), compact(t), [("gdex", fnl_url(t))])
+        return FileInfo("FNL 0.25°", _hours(t), compact(t),
+                        fnl_candidates("fnl", t, fnl_order("auto", DATASETS["fnl"], t, now)))
     m = _FNL1.match(name)
     if m:
         t = datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H").replace(tzinfo=UTC)
-        return FileInfo("FNL 1°", _hours(t), compact(t), [("gdex", fnl1_url(t))])
+        return FileInfo("FNL 1°", _hours(t), compact(t),
+                        fnl_candidates("fnl-1deg", t, fnl_order("auto", DATASETS["fnl-1deg"], t, now)))
     return None
 
 

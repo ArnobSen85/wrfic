@@ -38,9 +38,12 @@ def run(args) -> int:
     print(f"Saving to: {out.resolve()}\n")
 
     console = Console(len(jobs))
-    ctx = Context(record=Record(out), console=console,
-                  limits={n: threading.Semaphore(SOURCES[n].max_parallel)
-                          for n in order if SOURCES[n].max_parallel})
+    # --patient is gentle: one download at a time from any archive that limits busy users
+    limits = {n: threading.Semaphore(1 if args.patient else SOURCES[n].max_parallel)
+              for n in order if SOURCES[n].max_parallel}
+    ctx = Context(record=Record(out), console=console, limits=limits, patient=args.patient)
+    if args.patient:
+        print("Patient mode: if a server is busy, wrfic waits longer between tries (up to an hour per file).\n")
     console.start()
     try:
         results = run_parallel(jobs, lambda j: download_file(j, out, ctx), args.workers, ctx.stop)
@@ -68,6 +71,8 @@ def run(args) -> int:
         for r in failed:
             print(f"  {r.name}: {r.reason}")
         print("Run the same command again to retry them; complete files are skipped.")
+        if all(r.busy for r in failed):
+            _busy_advice(failed, p, args)
         return 1
 
     print("\nNext, in your WPS folder:")
@@ -78,6 +83,22 @@ def run(args) -> int:
     print(f"  end_date   = '{namelist(p.end)}',")
     print(f"  interval_seconds = {p.step * 3600}")
     return 0
+
+
+def _busy_advice(failed: list, p, args):
+    """Every failure was a busy server: say so, and what can be done."""
+    from .sources import AWS_START
+    archives = sorted({a for r in failed for a in r.busy})
+    codes = sorted({c for r in failed for cs in r.busy.values() for c in cs})
+    print(f"\n{' and '.join(archives)} was busy or down the whole time (errors {', '.join(map(str, codes))}). "
+          "This is on the server's side, not yours.")
+    if p.init >= AWS_START and "aws" not in p.order:
+        print("- For dates from 2021 on, AWS is an alternative: add --source aws")
+    print("- Try again later: complete files are kept and unfinished ones continue.")
+    if not args.patient:
+        print("- Or add --patient: wrfic then keeps trying gently, for up to an hour per file.")
+    if "GDEX" in archives:
+        print("- Check NCAR's news for outages: https://gdex.ucar.edu")
 
 
 def _dry_run(jobs: list, workers: int) -> int:

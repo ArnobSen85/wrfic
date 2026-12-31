@@ -65,6 +65,7 @@ Your WRF start time should be the GFS start time (`--init`), and your WRF end ti
 | `--out FOLDER` | where to save | a new folder `gfs_YYYYMMDDHH` where you are |
 | `--source NAME` | `auto`, `aws`, `gdex` or `nomads` | `auto` |
 | `--workers N` | how many files download at the same time (1 to 8) | `2` |
+| `--patient` | if a server is busy, keep trying gently for up to an hour per file | |
 | `--dry-run` | only show which files exist and their total size | |
 | `--urls-only` | only print the download links | |
 
@@ -155,8 +156,8 @@ Choose with `--dataset`. Without it, wrfic downloads GFS.
 | Dataset (`--dataset`) | What it is | Files | From | Archive |
 |---|---|---|---|---|
 | `gfs` (default) | GFS 0.25° forecasts: one run, f000 to the end time | every 3 or 6 h, ~0.5 GB each | 2015-01-15 | NOAA on AWS, NCAR GDEX, NOAA NOMADS |
-| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, 0.2–0.5 GB each | 2015-07-08 | NCAR GDEX (d083003) |
-| `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NCAR GDEX (d083002) |
+| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, 0.2–0.5 GB each | 2015-07-08 | NOAA on AWS (2021 on), NCAR GDEX (d083003), NOAA NOMADS (last ~10 days) |
+| `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NOAA on AWS (2021 on), NCAR GDEX (d083002), NOAA NOMADS (last ~10 days) |
 
 ```bash
 # FNL 0.25° analyses every 6 hours, from 2024-09-07 12 UTC for 66 hours (12 files)
@@ -174,8 +175,11 @@ wrfic get --dataset fnl-1deg --init 2024090712 --end 2024091006
 - FNL files keep NCAR's own names (`gdas1.fnl0p25.2024090712.f00.grib2`, `fnl_20240907_12_00.grib2`).
   The default folders are `fnl_YYYYMMDDHH` and `fnl1deg_YYYYMMDDHH`.
 - All three datasets use `Vtable.GFS`. wrfic prints the right `link_grib.csh` line for each.
-- NCAR adds new FNL data with some delay, so the last few days or weeks may not be there yet. Use GFS for
-  very recent dates.
+- **Where FNL comes from:** NCAR's FNL files are byte-for-byte the same as NCEP's GDAS analysis files
+  (`gdas.tHHz.pgrb2.0p25.f000` and `.1p00.f000`), which NOAA also keeps on AWS. So for 2021 onward wrfic takes
+  the faster AWS copy, with NCAR GDEX as backup; before 2021 it uses GDEX; for the last ~10 days NOMADS is a
+  last resort. Files are always saved under NCAR's FNL names, whichever archive they came from.
+  `--source aws`, `--source gdex` or `--source nomads` force one archive.
 
 ---
 
@@ -198,7 +202,46 @@ blocks users who send too many requests.
 
 ---
 
-## 5. After downloading: running WPS
+## 5. When a server is busy
+
+Sometimes an archive is overloaded or limits how often you may ask. wrfic then shows lines like:
+
+```
+  wait  gdas1.fnl0p25.2024090800.f00.grib2  GDEX server is busy (error 503); trying again in 30 s (1/3)
+```
+
+What wrfic does by itself:
+
+- **Slows down for that archive.** It downloads one file at a time from it, and all downloads pause together,
+  so the server gets fewer requests. It returns to normal speed after a few successful downloads. From NCAR GDEX
+  it never downloads more than 2 files at a time anyway.
+- **Waits longer:** 30 s, 60 s and 2 min (or as long as the server asks, at most 5 min) before giving up on that
+  archive and trying the next one.
+- **Asks you once** if the server is still busy after the second wait:
+
+```
+  GDEX is very busy (errors 502, 503). Switch to patient mode?
+  Patient mode asks the server much less often, so each file can take up to an hour.
+  Switch? [y/N] (continuing normally in 60 s):
+```
+
+  Type `y` to switch for the rest of the download. With `n`, Enter or no answer within 60 s, wrfic continues
+  normally. When nobody can answer (a script, a cluster job, output sent to a file), wrfic doesn't ask: it
+  prints a tip instead.
+- **Explains at the end** if a server stayed busy the whole time, and suggests what to do.
+
+To start in patient mode straight away, for example for an overnight download, add `--patient`:
+
+```bash
+wrfic get --dataset fnl --init 2024090712 --hours 66 --patient
+```
+
+wrfic then keeps trying gently for up to an hour per file: one file at a time from a busy server, waiting
+1, 2, 4 and 8 minutes, then every 15 minutes.
+
+---
+
+## 6. After downloading: running WPS
 
 At the end wrfic prints the next steps for your run, for example:
 
@@ -217,7 +260,7 @@ Copy these into your WPS folder and `namelist.wps`, then run `ungrib.exe` and `m
 
 ---
 
-## 6. Checking files you already have: `wrfic verify`
+## 7. Checking files you already have: `wrfic verify`
 
 ```bash
 wrfic verify ./gfs_2024090712
@@ -250,7 +293,7 @@ This also works on folders downloaded with other scripts, as long as the files a
 
 ---
 
-## 7. Download links only: `--urls-only`
+## 8. Download links only: `--urls-only`
 
 ```bash
 wrfic get --init 2024090712 --hours 66 --urls-only
@@ -269,7 +312,7 @@ Run `wrfic get` normally whenever you can.
 
 ---
 
-## 8. Tab completion
+## 9. Tab completion
 
 Turn it on once:
 
@@ -293,7 +336,7 @@ To turn it off: `wrfic completion --uninstall`.
 
 ---
 
-## 9. Limits of this version
+## 10. Limits of this version
 
 - GFS 0.25° and FNL (0.25° and 1°). ERA5 is planned.
 - Forecast hours up to 240, every 3 or 6 hours.
@@ -301,7 +344,7 @@ To turn it off: `wrfic completion --uninstall`.
 - Downloads the full global files with all variables (about 0.5 GB each). Downloading only your region or the
   fields WRF needs is planned.
 
-## 10. Exit codes (for scripts)
+## 11. Exit codes (for scripts)
 
 | Code | Meaning |
 |---|---|

@@ -66,7 +66,7 @@ _wrfic() {
                 --out)     compopt -o filenames 2>/dev/null; COMPREPLY=($(compgen -d -- "$cur")); return ;;
                 --hours | --end) return ;;
             esac
-            COMPREPLY=($(compgen -W "$(_wrfic_unused "--init --hours --end --dataset --step --out --source --workers --dry-run --urls-only --help")" -- "$cur"))
+            COMPREPLY=($(compgen -W "$(_wrfic_unused "--init --hours --end --dataset --step --out --source --workers --patient --dry-run --urls-only --help")" -- "$cur"))
             ;;
         verify)
             if [[ "$cur" == -* ]]; then

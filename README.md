@@ -83,10 +83,12 @@ Files are saved as `gfs.0p25.YYYYMMDDHH.fFFF.grib2`, whichever archive they came
 | Dataset (`--dataset`) | What it is | Files | From | Archive |
 |---|---|---|---|---|
 | `gfs` (default) | GFS 0.25° forecasts: one run, f000 to the end time | every 3 or 6 h, ~0.5 GB each | 2015-01-15 | NOAA on AWS, NCAR GDEX, NOAA NOMADS |
-| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, 0.2–0.5 GB each | 2015-07-08 | NCAR GDEX (d083003) |
-| `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NCAR GDEX (d083002) |
+| `fnl` | GDAS/FNL 0.25° analyses | every 6 h, 0.2–0.5 GB each | 2015-07-08 | NOAA on AWS (2021 on), NCAR GDEX (d083003), NOAA NOMADS (last ~10 days) |
+| `fnl-1deg` | FNL 1° analyses | every 6 h, ~40 MB each | 2007-12-06 | NOAA on AWS (2021 on), NCAR GDEX (d083002), NOAA NOMADS (last ~10 days) |
 
 All three use `Vtable.GFS` in WPS. FNL analyses are 6-hourly, so `--step` is 6 for them.
+NCAR's FNL files are byte-for-byte the same as NCEP's GDAS analysis files on AWS, so wrfic uses the faster
+AWS copy from 2021 on and NCAR GDEX before that, and always saves them under NCAR's FNL names.
 
 ## Where the data comes from
 

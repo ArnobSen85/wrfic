@@ -11,6 +11,7 @@ import http.client
 import os
 import queue
 import re
+import select
 import shutil
 import sys
 import threading
@@ -31,6 +32,8 @@ ATTEMPTS = 3            # tries per link before moving to the next archive
 BUSY = {429, 502, 503, 504}  # server codes meaning "busy or limiting requests: try again later"
 BUSY_ATTEMPTS = 4       # tries per link when the server says it is busy
 MAX_RETRY_AFTER = 300   # never wait longer than this, whatever the server asks
+PATIENT_WAITS = (60, 120, 240, 480, 900)  # --patient: growing waits, then every 15 min
+PATIENT_LIMIT = 3600    # --patient: keep trying a busy server for up to an hour per file
 MISSING = {403, 404, 410}  # server codes meaning "this file is not here"
 NETWORK_ERRORS = (OSError, http.client.HTTPException)
 
@@ -145,6 +148,8 @@ class Console:
         self._thread = None
         self.active = {}  # file key -> [bytes on disk, full size or -1], for files downloading now
         self.labels = {}  # file key -> short label
+        self.paused = False  # True while wrfic asks the user something
+        self._held = []      # messages from other downloads while a question is open
 
     def begin(self, key: str, have: int, total: int):
         with self._lock:
@@ -178,14 +183,32 @@ class Console:
         with self._lock:
             self.done += 1
 
+    def pause(self):
+        with self._lock:
+            self.paused = True
+            if self._shown:
+                sys.stdout.write("\r\033[K")
+                self._shown = False
+
+    def resume(self):
+        with self._lock:
+            self.paused, held, self._held = False, self._held, []
+        for text in held:
+            self.say(text)
+
     def say(self, text: str):
         with self._lock:
+            if self.paused:  # a question is waiting for an answer: show this after it
+                self._held.append(text)
+                return
             if self._shown:
                 sys.stdout.write("\r\033[K")
                 self._shown = False
             print(text, flush=True)
 
     def _status(self):
+        if self.paused:
+            return
         with self._lock:
             secs = max(time.monotonic() - self.t0, 0.001)
             active = self._active_text()
@@ -236,6 +259,7 @@ class Result:
     source: str = ""
     size: int = 0
     reason: str = ""
+    busy: dict = field(default_factory=dict)  # archive label -> set of busy error codes, when only busy errors happened
 
 
 @dataclass
@@ -245,7 +269,98 @@ class Context:
     stop: threading.Event = field(default_factory=threading.Event)
     waits: tuple = (5, 15, 30)  # seconds to wait before retry 1, 2, 3
     busy_waits: tuple = (30, 60, 120)  # longer waits when the server says it is busy
+    patient: bool = False  # --patient: keep trying busy servers gently for up to an hour per file
     limits: dict = field(default_factory=dict)  # archive name -> Semaphore
+    ask: bool = None  # offer patient mode when a server is very busy (None: only if someone can answer)
+    ask_timeout: int = 60
+    gates: dict = field(default_factory=dict)  # archive name -> Gate
+    _gates_lock: threading.Lock = field(default_factory=threading.Lock)
+    _asked: bool = False
+
+    def gate(self, source: str) -> "Gate":
+        with self._gates_lock:
+            if source not in self.gates:
+                self.gates[source] = Gate()
+            return self.gates[source]
+
+
+SLOW_RECOVERY = 3  # successful downloads in a row before a slowed-down archive returns to normal speed
+
+
+@dataclass
+class Gate:
+    """Shared state for one archive: when it says it is busy, every worker slows down together."""
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    one_at_a_time: threading.Semaphore = field(default_factory=lambda: threading.Semaphore(1))
+    slow: bool = False
+    cool_until: float = 0.0  # time.monotonic() before which nobody asks this archive again
+    ok_streak: int = 0
+    announced: bool = False
+
+    def wait_turn(self, stop: threading.Event):
+        """Wait until the shared cool-down is over. Returns False if the user pressed Ctrl+C."""
+        while True:
+            left = self.cool_until - time.monotonic()
+            if left <= 0:
+                return True
+            if stop.wait(min(left, 1.0)):
+                return False
+
+    def busy(self, wait: float) -> bool:
+        """The archive said it is busy: slow down and cool off. Returns True the first time."""
+        with self.lock:
+            first = not self.slow
+            self.slow, self.ok_streak = True, 0
+            self.cool_until = max(self.cool_until, time.monotonic() + wait)
+            return first
+
+    def success(self) -> bool:
+        """A download from this archive worked. Returns True when it goes back to normal speed."""
+        with self.lock:
+            if not self.slow:
+                return False
+            self.ok_streak += 1
+            if self.ok_streak >= SLOW_RECOVERY:
+                self.slow, self.ok_streak = False, 0
+                return True
+            return False
+
+
+def offer_patient(ctx: Context, label: str, codes: set) -> bool:
+    """Ask once per run whether to switch to patient mode. Returns True if it is (now) on."""
+    with ctx._gates_lock:
+        if ctx.patient or ctx._asked:
+            return ctx.patient
+        ctx._asked = True
+    errors = ", ".join(str(c) for c in sorted(codes))
+    can_ask = ctx.ask if ctx.ask is not None else (sys.stdin.isatty() and sys.stdout.isatty())
+    if not can_ask:
+        ctx.console.say(f"  Tip: {label} is very busy (errors {errors}). For long downloads, run with --patient "
+                        "to keep trying for up to an hour per file.")
+        return False
+    ctx.console.pause()
+    try:
+        print(f"\n  {label} is very busy (errors {errors}). Switch to patient mode?\n"
+              "  Patient mode asks the server much less often, so each file can take up to an hour.")
+        sys.stdout.write(f"  Switch? [y/N] (continuing normally in {ctx.ask_timeout} s): ")
+        sys.stdout.flush()
+        answer, deadline = "", time.monotonic() + ctx.ask_timeout
+        while time.monotonic() < deadline and not ctx.stop.is_set():
+            ready, _, _ = select.select([sys.stdin], [], [], 0.5)
+            if ready:
+                answer = sys.stdin.readline().strip().lower()
+                break
+        else:
+            print()
+        if answer in ("y", "yes"):
+            ctx.patient = True
+            print("  Patient mode on: one file at a time, waiting 1, 2, 4, 8, then 15 min between tries "
+                  "(up to 1 hour per file).\n", flush=True)
+        else:
+            print("  Continuing normally.\n", flush=True)
+    finally:
+        ctx.console.resume()
+    return ctx.patient
 
 
 def _fetch(url: str, part: Path, ctx: Context, _again: bool = False) -> int:
@@ -346,18 +461,24 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
                         f"continuing from {human(kept)}")
 
     notes = []
+    busy, other_trouble = {}, False
     for source, url in job.cands:
         label = SOURCES[source].label
-        sem = ctx.limits.get(source)
+        gate = ctx.gate(source)
+        waited, busy_tries = 0, 0
         missing = False
         attempt, limit = 0, ATTEMPTS
         while attempt < limit:
             attempt += 1
-            if ctx.stop.is_set():
+            if ctx.stop.is_set() or not gate.wait_turn(ctx.stop):
                 raise Stopped()
+            # a busy archive gets one download at a time from everyone; otherwise its usual limit, if any
+            sem = gate.one_at_a_time if (gate.slow or (ctx.patient and source in ctx.limits)) else ctx.limits.get(source)
             try:
                 if sem:
                     with sem:
+                        if not gate.wait_turn(ctx.stop):
+                            raise Stopped()
                         total = _fetch(url, part, ctx)
                 else:
                     total = _fetch(url, part, ctx)
@@ -366,14 +487,35 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
                 break
             except NETWORK_ERRORS as e:
                 notes.append(f"{label}: {short(e)}")
-                wait = busy_wait(e, attempt, ctx.busy_waits)
-                if wait is not None:
-                    limit = BUSY_ATTEMPTS  # a busy server gets more patience
+                busy_err = isinstance(e, urllib.error.HTTPError) and e.code in BUSY
+                if busy_err:
+                    busy_tries += 1
+                    busy.setdefault(label, set()).add(e.code)
+                    if busy_tries == 2 and not ctx.patient:  # very busy: offer patient mode, once per run
+                        offer_patient(ctx, label, busy[label])
+                    wait = busy_wait(e, busy_tries, PATIENT_WAITS if ctx.patient else ctx.busy_waits)
+                    if ctx.patient:  # keep going until an hour of waiting is used up
+                        limit = attempt + 1 if waited + wait <= PATIENT_LIMIT else attempt
+                    else:
+                        limit = attempt - busy_tries + BUSY_ATTEMPTS  # a busy server gets more patience
+                    if attempt < limit and gate.busy(wait) and not gate.announced:
+                        gate.announced = True
+                        ctx.console.say(f"  {label} is busy: slowing down (one file at a time, pausing between tries).")
                 else:
+                    other_trouble = True
                     wait = ctx.waits[min(attempt - 1, len(ctx.waits) - 1)]
                 if attempt < limit:
-                    ctx.console.say(f"  wait  {job.name}  {label} {short(e)}; trying again in {wait} s "
-                                    f"({attempt}/{limit - 1})")
+                    waited += wait
+                    when = f"{wait // 60} min" if wait >= 120 else f"{wait} s"
+                    if ctx.patient and busy_err:
+                        count = f"waited {waited // 60} of 60 min"
+                    elif busy_err:
+                        count = f"{busy_tries}/{BUSY_ATTEMPTS - 1}"
+                    else:
+                        count = f"{attempt}/{ATTEMPTS - 1}"
+                    ctx.console.say(f"  wait  {job.name}  {label} {short(e)}; trying again in {when} ({count})")
+                    if busy_err:
+                        continue  # the shared cool-down does the waiting, for every worker together
                     if ctx.stop.wait(wait):
                         raise Stopped()
                 continue
@@ -381,16 +523,21 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
             # ---- the completeness checks
             have = part.stat().st_size if part.exists() else 0
             if total >= 0 and have != total:
+                other_trouble = True
                 notes.append(f"{label}: got {have} bytes, server says {total}")
                 if have > total:
                     part.unlink()
                 continue  # if short, the next attempt continues from where it stopped
             ok, why = grib.check(part)
             if not ok:
+                other_trouble = True
                 notes.append(f"{label}: {why}")
                 part.unlink()
                 continue
             os.replace(part, final)
+            if gate.success():
+                gate.announced = False
+                ctx.console.say(f"  {label} is answering normally again: back to normal speed.")
             ctx.record.add(job.name, source, url, have)
             ctx.console.say(f"  done  {job.name}  {human(have):>9}  from {label}")
             return Result(job.name, "done", label, have)
@@ -413,7 +560,9 @@ def _download_file(job: Job, out: Path, ctx: Context) -> Result:
                 seen.append(n)
         reason = "; ".join(seen[-3:])
     ctx.console.say(f"  FAIL  {job.name}  {reason}")
-    return Result(job.name, "failed", reason=reason)
+    only_busy = busy and not other_trouble and all(("busy" in n or "limiting" in n or n.endswith("not there"))
+                                                    for n in notes)
+    return Result(job.name, "failed", reason=reason, busy=busy if only_busy else {})
 
 
 # ---------------------------------------------------------------- several at once
